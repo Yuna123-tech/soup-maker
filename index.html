@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수상한 교과 스프 — 바다거북스프 문제 생성기</title>
+<meta name="description" content="지도서 PDF를 올리면 교과 개념을 숨긴 바다거북스프 문제를 만들어 주는 교사용 도구">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Dokdo&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="q" aria-hidden="true">?</span>
+    <div>
+      <h1>수상한 교과 스프</h1>
+      <p>교과 개념을 숨긴 바다거북스프 문제 은행 · 생성기 <span class="badge">교사용</span></p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="bank" class="on">문제 은행</button>
+    <button role="tab" data-tab="make">AI로 만들기</button>
+    <button role="tab" data-tab="mine">내 스프 <span id="mineCount" class="count">0</span></button>
+    <button role="tab" data-tab="key">API 키 받기</button>
+    <button role="tab" data-tab="help">사용법</button>
+  </nav>
+</header>
+
+<main>
+<!-- 문제 은행 -->
+<section id="tab-bank" class="tab on">
+  <div class="toolbar">
+    <div id="subjectChips" class="chips"></div>
+    <div class="tools">
+      <select id="levelFilter" aria-label="난이도">
+        <option value="">난이도 전체</option>
+        <option value="1">★ 쉬움</option>
+        <option value="2">★★ 도전</option>
+      </select>
+      <input id="search" type="search" placeholder="낱말로 찾기 (예: 증발, 지도)">
+      <button id="randomBtn" class="btn red">무작위 스프</button>
+      <button id="showAllBank" class="btn ghost">이 목록 크게 보기</button>
+    </div>
+  </div>
+  <p id="bankInfo" class="info"></p>
+  <div id="bankList" class="cards"></div>
+</section>
+
+<!-- AI로 만들기 -->
+<section id="tab-make" class="tab">
+  <div class="grid-make">
+    <div class="panel">
+      <h2>1. Gemini 연결</h2>
+      <label class="field">API 키
+        <div class="row">
+          <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Google AI Studio에서 받은 키를 붙여 넣으세요">
+          <button id="toggleKey" class="btn ghost small" type="button">보기</button>
+        </div>
+      </label>
+      <label class="check"><input id="rememberKey" type="checkbox" checked> 이 기기에 키 기억하기 (공용 컴퓨터라면 끄세요)</label>
+      <div class="row">
+        <button id="testKey" class="btn">연결 확인</button>
+        <button id="forgetKey" class="btn ghost">키 지우기</button>
+        <a href="#key" class="link" data-goto="key">키가 없나요? 받는 방법 →</a>
+      </div>
+      <label class="field">모델
+        <select id="model"><option value="gemini-flash-latest">gemini-flash-latest (기본)</option></select>
+      </label>
+      <p id="keyStatus" class="status"></p>
+    </div>
+
+    <div class="panel">
+      <h2>2. 무엇으로 끓일까요?</h2>
+      <div class="row wrap">
+        <label class="field grow">교과
+          <select id="mkSubject">
+            <option>과학</option><option>수학</option><option>국어</option><option>사회</option><option>도덕</option>
+            <option>영어</option><option>음악</option><option>미술</option><option>체육</option><option>실과</option><option>창체·안전</option>
+          </select>
+        </label>
+        <label class="field grow">학년
+          <select id="mkGrade"><option>3</option><option selected>4</option><option>5</option><option>6</option></select>
+        </label>
+        <label class="field grow">개수
+          <select id="mkCount"><option>3</option><option selected>5</option><option>8</option><option>10</option></select>
+        </label>
+        <label class="field grow">난이도
+          <select id="mkLevel"><option value="mix">섞어서</option><option value="1">★ 쉬움</option><option value="2">★★ 도전</option></select>
+        </label>
+      </div>
+      <label class="field">단원·차시 또는 주제 <span class="muted">(예: 물의 상태 변화 3차시 증발)</span>
+        <input id="mkTopic" type="text" placeholder="비워 두면 올린 자료 전체에서 골라요">
+      </label>
+
+      <div class="source">
+        <div class="srcTabs">
+          <button class="on" data-src="pdf">지도서 PDF</button>
+          <button data-src="text">글 붙여넣기</button>
+          <button data-src="none">주제만</button>
+        </div>
+        <div class="src on" data-src="pdf">
+          <label class="drop" id="drop">
+            <input id="pdfFile" type="file" accept="application/pdf">
+            <span id="dropText"><b>PDF 파일을 끌어 놓거나 눌러서 고르세요</b><br>HWP는 한글에서 [파일 → PDF로 저장]한 뒤 올려 주세요.</span>
+          </label>
+          <div id="pageRange" class="row wrap hidden">
+            <label class="field grow">시작 쪽 <input id="pFrom" type="number" min="1" value="1"></label>
+            <label class="field grow">끝 쪽 <input id="pTo" type="number" min="1" value="1"></label>
+            <p class="muted grow" id="pdfInfo"></p>
+          </div>
+        </div>
+        <div class="src" data-src="text">
+          <textarea id="srcText" rows="7" placeholder="지도서나 교과서의 해당 차시 내용을 붙여 넣으세요."></textarea>
+        </div>
+        <div class="src" data-src="none">
+          <p class="muted">자료 없이 위의 교과·단원·주제만 보고 만들어요. 교육과정과 다를 수 있으니 진실을 꼭 확인하세요.</p>
+        </div>
+      </div>
+      <label class="field">추가 요청 <span class="muted">(선택)</span>
+        <input id="mkExtra" type="text" placeholder="예: 우리 반 아이들이 좋아하는 급식·운동회 상황으로">
+      </label>
+      <button id="cookBtn" class="btn red big">스프 끓이기</button>
+      <p id="cookStatus" class="status"></p>
+    </div>
+  </div>
+  <div id="aiList" class="cards"></div>
+</section>
+
+<!-- 내 스프 -->
+<section id="tab-mine" class="tab">
+  <div class="toolbar">
+    <p class="info">담아 둔 스프는 이 브라우저에만 저장돼요. 다른 선생님과 나누려면 파일로 내보내세요.</p>
+    <div class="tools">
+      <button id="mineShow" class="btn red">크게 보기</button>
+      <button id="minePrint" class="btn">카드 인쇄</button>
+      <button id="mineExport" class="btn ghost">파일로 내보내기</button>
+      <label class="btn ghost">파일 가져오기<input id="mineImport" type="file" accept="application/json" hidden></label>
+      <button id="mineClear" class="btn ghost">모두 지우기</button>
+    </div>
+  </div>
+  <div id="mineList" class="cards"></div>
+</section>
+
+<!-- API 키 안내 -->
+<section id="tab-key" class="tab doc">
+  <h2>Gemini API 키 받기 (무료, 5분)</h2>
+  <p class="lead">문제 은행은 키 없이 바로 쓸 수 있어요. <b>지도서로 새 스프를 만들 때만</b> 키가 필요해요.</p>
+  <div class="callout">
+    <b>시작 전에 확인하세요</b>
+    <ul>
+      <li>Google 약관상 <b>만 18세 이상</b>만 쓸 수 있어요. 선생님용 도구이니 학생에게는 키를 주지 마세요.</li>
+      <li><b>개인 Gmail 계정</b>을 추천해요. 학교·교육청 계정은 관리자 설정 때문에 버튼이 비활성일 수 있어요.</li>
+      <li>무료로 쓰면 Google이 입력·결과를 서비스 개선에 쓸 수 있고, 사람이 검토할 수도 있어요. <b>학생 이름 등 개인정보는 절대 넣지 마세요.</b></li>
+    </ul>
+  </div>
+  <ol class="steps">
+    <li><b>Google AI Studio 키 페이지 열기</b><br><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>를 눌러 새 탭에서 여세요.</li>
+    <li><b>Google 계정으로 로그인</b><br>처음이면 이용약관 동의 창이 나와요. 확인하고 동의하세요. 이때 기본 프로젝트와 키가 자동으로 생기기도 해요.</li>
+    <li><b>[Create API key] 누르기</b><br>화면이 한국어면 [API 키 만들기]예요. 프로젝트를 고르라고 하면 기본 프로젝트나 [새 프로젝트에서 만들기]를 고르세요.</li>
+    <li><b>키 복사하기</b><br>긴 영문·숫자 문자열이 나와요. 옆의 복사 버튼을 누르세요. <b>비밀번호처럼</b> 다루고 메신저·단톡방에 올리지 마세요.</li>
+    <li><b>이 앱에 붙여 넣기</b><br>[AI로 만들기] 탭의 API 키 칸에 붙여 넣고 [연결 확인]을 누르세요. '연결됐어요'가 나오면 끝!</li>
+  </ol>
+  <h3>자주 생기는 문제</h3>
+  <table class="faq">
+    <tr><th>이런 메시지가 나오면</th><th>이렇게 하세요</th></tr>
+    <tr><td>키 만들기 버튼이 눌리지 않아요 / 권한 없음</td><td>학교 계정의 제한이에요. 개인 Gmail로 다시 로그인하세요.</td></tr>
+    <tr><td>429 · 한도 초과</td><td>무료 사용량을 잠시 다 썼어요. 1~2분 뒤 다시 하거나, 개수를 줄이거나, 다른 모델을 고르세요. 하루 한도는 미국 태평양 시간 자정(한국 오후 4~5시)에 다시 채워져요.</td></tr>
+    <tr><td>400 · 키가 올바르지 않음</td><td>키 앞뒤에 빈칸이 들어갔는지 확인하고 다시 복사해 붙여 넣으세요.</td></tr>
+    <tr><td>403 · 차단됨</td><td>AI Studio 키 페이지에서 키 상태를 확인하고, 새 키를 만들어 바꾸세요.</td></tr>
+    <tr><td>PDF가 너무 커요</td><td>지도서 전체 대신 해당 단원 쪽만 고르세요(한 번에 30쪽까지).</td></tr>
+  </table>
+  <h3>키는 어디에 저장되나요?</h3>
+  <p>이 앱은 서버가 없어요. 키는 <b>선생님 브라우저 안에만</b> 저장되고, 문제를 만들 때 Google Gemini로만 바로 전송돼요. 공용 컴퓨터에서는 [이 기기에 키 기억하기]를 끄거나 다 쓴 뒤 [키 지우기]를 누르세요. 키가 새어 나간 것 같으면 AI Studio에서 그 키를 지우고 새로 만드세요.</p>
+</section>
+
+<!-- 사용법 -->
+<section id="tab-help" class="tab doc">
+  <h2>사용법</h2>
+  <h3>바다거북스프 교과 스프란?</h3>
+  <p>출제자가 이상한 이야기(스프)를 들려주면, 아이들은 <b>예 / 아니오 / 상관없음</b>으로만 답할 수 있는 질문을 던져 숨은 진실을 알아내요. 진실에는 오늘 배울 교과 개념이 숨어 있어요.</p>
+  <div class="rule">짧게, 이상하게, 정답 단어는 숨기고, 끝은 <span class="why-inline">왜일까?</span></div>
+  <h3>수업에서 쓰는 순서</h3>
+  <ol class="steps">
+    <li><b>스프 고르기</b><br>[문제 은행]에서 교과를 고르거나 [AI로 만들기]로 단원에 맞는 스프를 끓여요.</li>
+    <li><b>크게 보기</b><br>카드의 [크게 보기]를 누르면 교실 화면용으로 커져요. 키보드 → 또는 스페이스로 힌트 1 → 힌트 2 → 진실 순서로 넘기고, ↓/↑로 다른 스프로 이동해요. Esc로 닫아요.</li>
+    <li><b>질문 토큰 10개</b><br>모둠마다 질문 10번. 다 쓰면 힌트 카드를 보여 줘요.</li>
+    <li><b>진실과 개념 정리</b><br>진실 화면의 개념 상자로 교과서(엠티처 단원 자료)와 연결해 정리해요.</li>
+  </ol>
+  <h3>AI가 만든 스프는 꼭 '스프 검사'를 해 주세요</h3>
+  <ol>
+    <li>진실이 하나로 정해지나?</li>
+    <li>근거가 교과서에 있나?</li>
+    <li>예/아니오 질문으로 도착할 수 있나?</li>
+  </ol>
+  <p>AI가 스스로 점검한 결과도 카드에 나오지만, AI도 틀릴 수 있어요. 카드의 [고치기]로 직접 다듬은 뒤 [담기]를 누르세요.</p>
+  <h3>저작권과 개인정보</h3>
+  <ul>
+    <li>올린 지도서 파일은 어디에도 저장되지 않고 이 브라우저에서 Gemini로만 전송돼요. 선생님 본인의 수업 준비에만 쓰세요.</li>
+    <li>만든 스프를 나눌 때는 지도서 문장을 그대로 옮기지 말고, 스프와 진실만 나눠 주세요.</li>
+    <li>학생 이름·사진 등 개인정보는 입력하지 마세요.</li>
+  </ul>
+  <p class="muted">글꼴: Black Han Sans, Dokdo, Noto Sans KR (모두 SIL Open Font License). 바다거북스프 게임 규칙은 '수평적 사고 퍼즐'에서 나온 놀이 방식이고, 이 앱의 문제는 모두 새로 지은 것이에요.</p>
+</section>
+</main>
+
+<!-- 크게 보기 -->
+<div id="stage" class="stage hidden" aria-hidden="true">
+  <div class="stage-ghost" aria-hidden="true">?</div>
+  <div class="stage-inner">
+    <p id="stEyebrow" class="st-eyebrow"></p>
+    <div id="stBody"></div>
+  </div>
+  <div class="stage-bar">
+    <button data-st="prevSoup" title="이전 스프 (↑)">◀◀</button>
+    <button data-st="back" title="뒤로 (←)">◀</button>
+    <span id="stStep"></span>
+    <button data-st="next" title="다음 (→, 스페이스)">▶</button>
+    <button data-st="nextSoup" title="다음 스프 (↓)">▶▶</button>
+    <button data-st="close" title="닫기 (Esc)">✕</button>
+  </div>
+</div>
+
+<div id="printArea" class="print-only"></div>
+<div id="toast" class="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="bank.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
