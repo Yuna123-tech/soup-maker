@@ -77,7 +77,7 @@
         <label class="field grow">교과
           <select id="mkSubject">
             <option>과학</option><option>수학</option><option>국어</option><option>사회</option><option>도덕</option>
-            <option>영어</option><option>음악</option><option>미술</option><option>체육</option><option>실과</option><option>창체·안전</option>
+            <option>영어</option><option>음악</option><option>미술</option><option>체육</option><option>안전</option><option>실과</option><option>창체</option>
           </select>
         </label>
         <label class="field grow">학년
@@ -96,23 +96,36 @@
 
       <div class="source">
         <div class="srcTabs">
-          <button class="on" data-src="pdf">지도서 PDF</button>
-          <button data-src="text">글 붙여넣기</button>
-          <button data-src="none">주제만</button>
+          <button class="on" data-src="file">자료로 만들기</button>
+          <button data-src="none">주제만으로 만들기</button>
         </div>
-        <div class="src on" data-src="pdf">
+        <div class="src on" data-src="file">
           <label class="drop" id="drop">
-            <input id="pdfFile" type="file" accept="application/pdf">
-            <span id="dropText"><b>PDF 파일을 끌어 놓거나 눌러서 고르세요</b><br>HWP는 한글에서 [파일 → PDF로 저장]한 뒤 올려 주세요.</span>
+            <input id="srcFile" type="file" accept=".pdf,.docx,.hwpx,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp,application/pdf,image/*">
+            <span id="dropText"><b>지도서·학습지·교과서 파일을 끌어 놓거나 눌러서 고르세요</b><br>PDF · 한글(HWPX) · 워드(DOCX) · 파워포인트(PPTX) · 텍스트 · 사진(학습지 촬영본)<br><span class="muted">옛 한글 파일(.hwp)은 한글에서 [다른 이름으로 저장 → HWPX 또는 PDF]로 바꿔 올려 주세요.</span></span>
           </label>
           <div id="pageRange" class="row wrap hidden">
             <label class="field grow">시작 쪽 <input id="pFrom" type="number" min="1" value="1"></label>
             <label class="field grow">끝 쪽 <input id="pTo" type="number" min="1" value="1"></label>
             <p class="muted grow" id="pdfInfo"></p>
           </div>
-        </div>
-        <div class="src" data-src="text">
-          <textarea id="srcText" rows="7" placeholder="지도서나 교과서의 해당 차시 내용을 붙여 넣으세요."></textarea>
+          <div id="readBtns" class="row wrap hidden">
+            <button id="readLocal" class="btn" type="button">마크다운으로 읽기</button>
+            <button id="readAI" class="btn ghost" type="button">AI로 정확하게 읽기 (표·그림·스캔본)</button>
+          </div>
+          <p id="readStatus" class="status"></p>
+          <div class="mdBox">
+            <div class="mdHead">
+              <b>읽어 낸 자료 (마크다운)</b>
+              <span class="muted" id="mdCount">0자</span>
+              <span class="grow"></span>
+              <button class="btn small ghost" id="mdView" type="button">미리보기</button>
+              <button class="btn small ghost" id="mdSave" type="button">.md 저장</button>
+              <button class="btn small ghost" id="mdClear" type="button">비우기</button>
+            </div>
+            <textarea id="mdText" rows="12" spellcheck="false" placeholder="파일을 읽으면 이곳에 마크다운으로 옮겨져요. 필요 없는 부분은 지우고, 스프로 만들고 싶은 부분만 남기면 더 좋은 스프가 나와요. 글을 직접 붙여 넣어도 돼요."></textarea>
+            <div id="mdPreview" class="mdPreview hidden"></div>
+          </div>
         </div>
         <div class="src" data-src="none">
           <p class="muted">자료 없이 위의 교과·단원·주제만 보고 만들어요. 교육과정과 다를 수 있으니 진실을 꼭 확인하세요.</p>
@@ -180,18 +193,20 @@
   <h2>사용법</h2>
   <h3>바다거북스프 교과 스프란?</h3>
   <p>출제자가 이상한 이야기(스프)를 들려주면, 아이들은 <b>예 / 아니오 / 상관없음</b>으로만 답할 수 있는 질문을 던져 숨은 진실을 알아내요. 진실에는 오늘 배울 교과 개념이 숨어 있어요.</p>
-  <div class="rule">짧게, 이상하게, 조건은 덜고, 정답 단어는 숨기고, 끝은 <span class="why-inline">왜일까?</span></div>
-  <p>원인을 짐작하게 하는 장소·도구·재료는 스프에서 빼고 <b>이상한 결과만</b> 남겨요. 뺀 조건은 힌트로 하나씩 풀어 줘요. 예) “물을 채운 유리병을 냉동실에 넣었더니 깨졌다” → “아무도 건드리지 않았는데 병이 깨졌다.”</p>
+  <div class="rule">짧게, 이상하게, 정답 단어는 숨기고, 논리는 빈틈없이. 끝은 <span class="why-inline">왜일까?</span></div>
+  <p><b>논리 점검:</b> 스프의 모든 문장은 진실에서 그대로 참이어야 해요(비유·말장난 금지). 진실은 스프의 이상한 점을 빠짐없이 설명해야 하고, 다른 그럴듯한 답이 여럿 나오면 그것을 막는 사실을 한 줄 넣어요.</p>
+  <p>정답을 바로 알려 주는 장소·도구·재료는 스프에서 빼고 <b>이상한 결과</b> 중심으로 써요. 뺀 조건은 힌트로 하나씩 풀어 줘요. 예) “물을 채운 유리병을 냉동실에 넣었더니 깨졌다” → “아무도 건드리지 않았는데 병이 깨졌다.”</p>
   <p>크게 보기 화면에는 교과 이름을 띄우지 않아요. 교과가 보이면 답이 좁혀지기 때문이에요. 교과는 진실 화면에서 공개돼요.</p>
   <h3>수업에서 쓰는 순서</h3>
   <ol class="steps">
-    <li><b>스프 고르기</b><br>[문제 은행]에서 교과를 고르거나 [AI로 만들기]로 단원에 맞는 스프를 끓여요.</li>
+    <li><b>스프 고르기</b><br>[문제 은행]에서 교과를 고르거나 [AI로 만들기]로 단원에 맞는 스프를 끓여요. 지도서·학습지 파일을 올리면 먼저 마크다운으로 옮겨 보여 주고, 그 내용을 바탕으로 스프를 만들어요.</li>
     <li><b>크게 보기</b><br>카드의 [크게 보기]를 누르면 교실 화면용으로 커져요. 키보드 → 또는 스페이스로 힌트 1 → 힌트 2 → 진실 순서로 넘기고, ↓/↑로 다른 스프로 이동해요. Esc로 닫아요.</li>
     <li><b>질문 토큰 10개</b><br>모둠마다 질문 10번. 다 쓰면 힌트 카드를 보여 줘요.</li>
     <li><b>진실과 개념 정리</b><br>진실 화면의 개념 상자로 교과서(엠티처 단원 자료)와 연결해 정리해요.</li>
   </ol>
   <h3>AI가 만든 스프는 꼭 '스프 검사'를 해 주세요</h3>
   <ol>
+    <li>스프의 모든 문장이 진실과 맞나? (비유·말장난 없이, 진실에서 그대로 참인가)</li>
     <li>진실이 하나로 정해지나?</li>
     <li>근거가 교과서에 있나?</li>
     <li>예/아니오 질문으로 도착할 수 있나?</li>
@@ -199,7 +214,7 @@
   <p>AI가 스스로 점검한 결과도 카드에 나오지만, AI도 틀릴 수 있어요. 카드의 [고치기]로 직접 다듬은 뒤 [담기]를 누르세요.</p>
   <h3>저작권과 개인정보</h3>
   <ul>
-    <li>올린 지도서 파일은 어디에도 저장되지 않고 이 브라우저에서 Gemini로만 전송돼요. 선생님 본인의 수업 준비에만 쓰세요.</li>
+    <li>올린 파일은 어디에도 저장되지 않아요. [마크다운으로 읽기]는 이 브라우저 안에서만 처리되고, [AI로 정확하게 읽기]와 스프 만들기를 할 때만 Gemini로 전송돼요. 선생님 본인의 수업 준비에만 쓰세요.</li>
     <li>만든 스프를 나눌 때는 지도서 문장을 그대로 옮기지 말고, 스프와 진실만 나눠 주세요.</li>
     <li>학생 이름·사진 등 개인정보는 입력하지 마세요.</li>
   </ul>
@@ -227,7 +242,6 @@
 <div id="printArea" class="print-only"></div>
 <div id="toast" class="toast"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="bank.js"></script>
 <script src="app.js"></script>
 </body>

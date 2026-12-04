@@ -10,7 +10,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem(k); } catch {} }
 };
-const SUBJECTS = ['과학','수학','국어','사회','도덕','영어','음악','미술','체육','실과','창체·안전'];
+const SUBJECTS = ['과학','수학','국어','사회','도덕','영어','음악','미술','체육','안전','실과','창체'];
 const BANK = (window.SOUP_BANK || []).map(s => ({...s, origin: 'bank'}));
 let mine = store.get('soup.mine', []);
 let aiResults = [];
@@ -40,13 +40,14 @@ function soupWarnings(s) {
   const words = String(s.conceptName || '').split(/[\s·,()\/—\-]+/).filter(x => x.length >= 2);
   const shown = words.filter(x => soup.includes(x));
   if (shown.length) w.push(`정답 단어(${shown.join(', ')})가 스프에 보여요. 숨겨 주세요.`);
-  if ((s.soup || '').replace(/\s/g, '').length > 40) w.push('스프가 길어요. 조건을 덜어 내고 이상한 결과만 남겨 보세요.');
+  if ((s.soup || '').replace(/\s/g, '').length > 50) w.push('스프가 길어요. 정답을 알려 주는 조건은 덜어 내 보세요.');
+  if (s.checks && Object.values(s.checks).some(c => c && c.pass === false)) w.push('AI 점검에서 통과하지 못한 항목이 있어요. 고치거나 버려 주세요.');
   return w;
 }
 function cardHTML(s, mode, idx) {
   const hints = (s.hints || []).map((h, i) => `<li data-f="hints.${i}">${esc(h)}</li>`).join('');
   const qs = (s.questions || []).length ? `<p><b>이런 질문이 나오면 칭찬해요</b></p><ul>${s.questions.map((q, i) => `<li data-f="questions.${i}">${esc(q)}</li>`).join('')}</ul>` : '';
-  const checks = s.checks ? `<div class="checks">${[['one','진실이 하나로 정해지나?'],['book','근거가 교과서에 있나?'],['yesno','예/아니오 질문으로 도착할 수 있나?']].map(([k, label]) => {
+  const checks = s.checks ? `<div class="checks">${[['logic','스프의 모든 문장이 진실과 맞나?'],['one','진실이 하나로 정해지나?'],['book','근거가 교과서에 있나?'],['yesno','예/아니오 질문으로 도착할 수 있나?']].map(([k, label]) => {
       const c = s.checks[k] || {}; return `<div><span class="${c.pass ? 'ok' : 'no'}">${c.pass ? '○' : '✕'}</span><span><b>${label}</b> ${esc(c.reason || '')}</span></div>`; }).join('')}</div>` : '';
   const warns = mode !== 'bank' ? soupWarnings(s).map(w => `<p class="warn">⚠ ${esc(w)}</p>`).join('') : '';
   return `<article class="card" data-mode="${mode}" data-idx="${idx}">
@@ -292,8 +293,31 @@ async function loadModels(silent) {
   }
 }
 
-/* ---------- 자료 (PDF / 글) ---------- */
-let srcMode = 'pdf'; let pdfBytes = null; let pdfPages = 0; let pdfName = '';
+/* ---------- 자료 → 마크다운 ---------- */
+const LIBS = {
+  pdfjs: ['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', () => window.pdfjsLib],
+  pdflib: ['https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js', () => window.PDFLib],
+  mammoth: ['https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js', () => window.mammoth],
+  jszip: ['https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js', () => window.JSZip]
+};
+const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+const pdfOpts = bytes => ({data: bytes.slice(), cMapUrl: PDFJS_BASE + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS_BASE + 'standard_fonts/'});
+const libCache = {};
+function loadLib(name) {
+  const [url, get] = LIBS[name];
+  if (get()) return Promise.resolve(get());
+  return libCache[name] ||= new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = url; s.async = true;
+    s.onload = () => {
+      if (name === 'pdfjs') window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      ok(get());
+    };
+    s.onerror = () => { delete libCache[name]; no({user: '읽기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'}); };
+    document.head.appendChild(s);
+  });
+}
+let srcMode = 'file';
+const src = {file: null, kind: '', bytes: null, pages: 0};
 $$('.srcTabs button').forEach(b => b.addEventListener('click', () => {
   srcMode = b.dataset.src;
   $$('.srcTabs button').forEach(x => x.classList.toggle('on', x === b));
@@ -302,55 +326,259 @@ $$('.srcTabs button').forEach(b => b.addEventListener('click', () => {
 const drop = $('#drop');
 ['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) loadPdf(f); });
-$('#pdfFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadPdf(f); });
-async function loadPdf(file) {
-  if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) return toast('PDF 파일만 올릴 수 있어요');
-  $('#dropText').innerHTML = '<span class="spinner"></span>PDF를 읽는 중…';
-  try {
-    pdfBytes = new Uint8Array(await file.arrayBuffer());
-    const doc = await PDFLib.PDFDocument.load(pdfBytes, {ignoreEncryption: true});
-    pdfPages = doc.getPageCount(); pdfName = file.name;
-    $('#dropText').innerHTML = `<b>${esc(file.name)}</b><br>${pdfPages}쪽 · 다른 파일을 고르려면 다시 누르세요`;
-    $('#pageRange').classList.remove('hidden');
-    $('#pFrom').max = $('#pTo').max = pdfPages; $('#pFrom').value = 1; $('#pTo').value = Math.min(pdfPages, 20);
-    $('#pdfInfo').textContent = '해당 단원·차시 쪽만 고르면 더 정확해요. 한 번에 30쪽까지.';
-  } catch (e) {
-    pdfBytes = null; pdfPages = 0;
-    $('#dropText').innerHTML = '<b>PDF를 열 수 없어요.</b><br>암호가 걸렸거나 손상된 파일일 수 있어요. 해당 쪽 글을 [글 붙여넣기]로 넣어 주세요.';
-  }
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) pickFile(f); });
+$('#srcFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) pickFile(f); e.target.value = ''; });
+
+function kindOf(f) {
+  const n = f.name.toLowerCase();
+  if (n.endsWith('.pdf') || f.type === 'application/pdf') return 'pdf';
+  if (n.endsWith('.docx')) return 'docx';
+  if (n.endsWith('.hwpx')) return 'hwpx';
+  if (n.endsWith('.pptx')) return 'pptx';
+  if (n.endsWith('.hwp')) return 'hwp';
+  if (n.endsWith('.txt') || n.endsWith('.md') || f.type.startsWith('text/')) return 'text';
+  if (f.type.startsWith('image/') || /\.(png|jpe?g|webp)$/.test(n)) return 'image';
+  return '';
 }
+const KIND_LABEL = {pdf: 'PDF', docx: '워드', hwpx: '한글(HWPX)', pptx: '파워포인트', text: '텍스트', image: '사진'};
+async function pickFile(f) {
+  const kind = kindOf(f);
+  if (kind === 'hwp') { setStatus('#readStatus', '옛 한글 파일(.hwp)은 브라우저에서 읽을 수 없어요. 한글에서 [다른 이름으로 저장]을 눌러 HWPX나 PDF로 바꿔 올려 주세요.', 'err'); return; }
+  if (!kind) { setStatus('#readStatus', '읽을 수 없는 파일 형식이에요. PDF, HWPX, DOCX, PPTX, TXT, 사진 파일을 올려 주세요.', 'err'); return; }
+  src.file = f; src.kind = kind; src.bytes = new Uint8Array(await f.arrayBuffer()); src.pages = 0;
+  $('#dropText').innerHTML = `<b>${esc(f.name)}</b> · ${KIND_LABEL[kind]} · ${(f.size / 1048576).toFixed(1)}MB<br><span class="muted">다른 파일을 고르려면 다시 누르세요</span>`;
+  $('#pageRange').classList.toggle('hidden', kind !== 'pdf');
+  $('#readBtns').classList.remove('hidden');
+  $('#readLocal').classList.toggle('hidden', kind === 'image');
+  $('#readAI').classList.toggle('hidden', !['pdf', 'image'].includes(kind));
+  if (kind === 'pdf') {
+    try {
+      const pdfjs = await loadLib('pdfjs');
+      const doc = await pdfjs.getDocument(pdfOpts(src.bytes)).promise;
+      src.pages = doc.numPages;
+      $('#pFrom').max = $('#pTo').max = src.pages; $('#pFrom').value = 1; $('#pTo').value = Math.min(src.pages, 10);
+      $('#pdfInfo').textContent = `전체 ${src.pages}쪽 · 해당 단원·차시 쪽만 고르세요.`;
+    } catch (e) { setStatus('#readStatus', e.user || 'PDF를 열 수 없어요. 암호가 걸렸거나 손상된 파일일 수 있어요.', 'err'); return; }
+  }
+  if (kind === 'image') { setStatus('#readStatus', '사진은 AI로 읽어요. [AI로 정확하게 읽기]를 눌러 주세요(API 키 필요).', ''); return; }
+  readLocal();
+}
+function pageRange() {
+  let from = Math.max(1, parseInt($('#pFrom').value) || 1); let to = Math.min(src.pages || 1, parseInt($('#pTo').value) || from);
+  if (to < from) [from, to] = [to, from];
+  return [from, to];
+}
+async function readLocal() {
+  if (!src.file) return;
+  setStatus('#readStatus', '<span class="spinner"></span>마크다운으로 옮기는 중…');
+  try {
+    let md = '';
+    if (src.kind === 'text') md = new TextDecoder('utf-8').decode(src.bytes);
+    if (src.kind === 'pdf') md = await pdfToMd(...pageRange());
+    if (src.kind === 'docx') {
+      const m = await loadLib('mammoth');
+      const r = await m.convertToHtml({arrayBuffer: src.bytes.buffer.slice(0)});
+      md = htmlToMd(r.value);
+    }
+    if (src.kind === 'hwpx') md = await hwpxToMd();
+    if (src.kind === 'pptx') md = await pptxToMd();
+    md = tidyMd(md);
+    setMd(`# ${src.file.name}${src.kind === 'pdf' ? ` (${pageRange().join('~')}쪽)` : ''}\n\n${md}`);
+    const tooThin = src.kind === 'pdf' && md.replace(/\s/g, '').length < 80 * (pageRange()[1] - pageRange()[0] + 1);
+    setStatus('#readStatus', tooThin
+      ? '글자가 거의 읽히지 않았어요. 스캔한 PDF일 수 있어요. [AI로 정확하게 읽기]를 눌러 보세요.'
+      : '마크다운으로 옮겼어요. 아래에서 필요 없는 부분을 지우고, 스프로 만들 부분만 남기면 더 좋아요.', tooThin ? 'err' : 'ok');
+  } catch (e) { setStatus('#readStatus', e.user ? esc(e.user) : '파일을 읽다가 문제가 생겼어요. 다른 형식(PDF 등)으로 저장해 올려 보세요.', 'err'); console.error(e); }
+}
+$('#readLocal').addEventListener('click', readLocal);
+
+async function pdfToMd(from, to) {
+  const pdfjs = await loadLib('pdfjs');
+  const doc = await pdfjs.getDocument(pdfOpts(src.bytes)).promise;
+  const pages = [];
+  for (let p = from; p <= to; p++) {
+    const page = await doc.getPage(p); const tc = await page.getTextContent();
+    const items = tc.items.filter(i => i.str && i.str.trim()).map(i => ({s: i.str, x: i.transform[4], y: i.transform[5], h: Math.abs(i.transform[3]) || i.height || 10, w: i.width}));
+    items.sort((a, b) => b.y - a.y || a.x - b.x);
+    const lines = [];
+    for (const it of items) {
+      const L = lines[lines.length - 1];
+      if (L && Math.abs(L.y - it.y) < Math.max(2, it.h * 0.4)) { L.items.push(it); L.h = Math.max(L.h, it.h); }
+      else lines.push({y: it.y, h: it.h, items: [it]});
+    }
+    pages.push({p, lines: lines.map(L => {
+      L.items.sort((a, b) => a.x - b.x);
+      let text = ''; let end = null;
+      for (const it of L.items) { if (end !== null && it.x - end > it.h * 0.25 && !text.endsWith(' ')) text += ' '; text += it.s; end = it.x + it.w; }
+      return {y: L.y, h: L.h, text: text.replace(/\s+/g, ' ').trim()};
+    })});
+  }
+  const sizes = pages.flatMap(pg => pg.lines.map(l => l.h)).sort((a, b) => a - b);
+  const body = sizes[Math.floor(sizes.length / 2)] || 10;
+  const out = [];
+  for (const pg of pages) {
+    out.push(`\n<!-- ${pg.p}쪽 -->\n`);
+    let prev = null;
+    for (const l of pg.lines) {
+      if (!l.text || /^\d{1,3}$/.test(l.text)) { prev = l; continue; }
+      const gap = prev ? prev.y - l.y : 0;
+      let t = l.text;
+      if (l.h > body * 1.45 && t.length < 60) t = `## ${t}`;
+      else if (l.h > body * 1.15 && t.length < 60) t = `### ${t}`;
+      else if (/^[•·\-‐○●◦▪□■◆◇※▶►]\s*/.test(t)) t = '- ' + t.replace(/^[•·\-‐○●◦▪□■◆◇※▶►]\s*/, '');
+      else if (/^[①-⑳]/.test(t)) t = '- ' + t;
+      const newPara = !prev || gap > l.h * 1.9 || t.startsWith('#') || t.startsWith('- ') || /^#|^- /.test(out[out.length - 1] || '');
+      if (newPara) out.push(t); else out[out.length - 1] += (/[가-힣]$/.test(out[out.length - 1]) && /^[가-힣]/.test(t) ? ' ' : ' ') + t;
+      prev = l;
+    }
+  }
+  return out.join('\n\n');
+}
+function htmlToMd(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html'); const out = [];
+  const inline = n => [...n.childNodes].map(c => c.nodeType === 3 ? c.textContent : /^(STRONG|B)$/.test(c.nodeName) ? `**${inline(c).trim()}**` : inline(c)).join('');
+  const walk = n => {
+    for (const c of n.children) {
+      const tag = c.nodeName;
+      if (/^H[1-6]$/.test(tag)) out.push('#'.repeat(Math.min(+tag[1] + 1, 6)) + ' ' + inline(c).trim());
+      else if (tag === 'P') { const t = inline(c).trim(); if (t) out.push(t); }
+      else if (tag === 'UL' || tag === 'OL') [...c.children].forEach((li, i) => out.push((tag === 'OL' ? `${i + 1}. ` : '- ') + inline(li).trim()));
+      else if (tag === 'TABLE') out.push(tableMd([...c.querySelectorAll('tr')].map(tr => [...tr.children].map(td => td.textContent.trim()))));
+      else walk(c);
+    }
+  };
+  walk(doc.body); return out.join('\n\n');
+}
+function tableMd(rows) {
+  rows = rows.filter(r => r.some(x => x));
+  if (!rows.length) return '';
+  const n = Math.max(...rows.map(r => r.length));
+  const cell = s => String(s || '').replace(/\|/g, '/').replace(/\s*\n\s*/g, ' ');
+  const line = r => '| ' + Array.from({length: n}, (_, i) => cell(r[i])).join(' | ') + ' |';
+  return [line(rows[0]), '| ' + Array(n).fill('---').join(' | ') + ' |', ...rows.slice(1).map(line)].join('\n');
+}
+const xmlKids = (n, name) => [...n.children].filter(c => c.localName === name);
+const xmlTexts = (n, name) => [...n.getElementsByTagName('*')].filter(c => c.localName === name).map(c => c.textContent).join('');
+async function hwpxToMd() {
+  const JSZip = await loadLib('jszip'); const zip = await JSZip.loadAsync(src.bytes);
+  const secs = Object.keys(zip.files).filter(n => /^Contents\/section\d+\.xml$/i.test(n)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)));
+  if (!secs.length) throw {user: 'HWPX 안에서 본문을 찾지 못했어요. PDF로 저장해 올려 주세요.'};
+  const out = [];
+  const walk = n => {
+    for (const c of n.children) {
+      if (c.localName === 'tbl') {
+        const rows = [...c.getElementsByTagName('*')].filter(x => x.localName === 'tr' && x.closest && true)
+          .filter(tr => { let p = tr.parentNode; while (p && p.localName !== 'tbl') p = p.parentNode; return p === c; })
+          .map(tr => xmlKids(tr, 'tc').map(tc => xmlTexts(tc, 't').trim()));
+        out.push(tableMd(rows));
+      } else if (c.localName === 'p' && ![...c.getElementsByTagName('*')].some(x => x.localName === 'tbl')) {
+        const t = xmlTexts(c, 't').trim(); if (t) out.push(t);
+      } else walk(c);
+    }
+  };
+  for (const s of secs) walk(new DOMParser().parseFromString(await zip.file(s).async('string'), 'application/xml').documentElement);
+  return out.join('\n\n');
+}
+async function pptxToMd() {
+  const JSZip = await loadLib('jszip'); const zip = await JSZip.loadAsync(src.bytes);
+  const slides = Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/(\d+)\.xml/)[1]) - parseInt(b.match(/(\d+)\.xml/)[1]));
+  const out = [];
+  for (const [i, s] of slides.entries()) {
+    const doc = new DOMParser().parseFromString(await zip.file(s).async('string'), 'application/xml');
+    const paras = [...doc.getElementsByTagName('*')].filter(x => x.localName === 'p' && x.namespaceURI && x.namespaceURI.includes('drawingml')).map(p => xmlTexts(p, 't').trim()).filter(Boolean);
+    out.push(`## 슬라이드 ${i + 1}\n\n` + paras.map(t => '- ' + t).join('\n'));
+  }
+  return out.join('\n\n');
+}
+function tidyMd(md) { return md.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); }
+function setMd(md) { $('#mdText').value = md; updateMdCount(); if (!$('#mdPreview').classList.contains('hidden')) renderPreview(); }
+function updateMdCount() { const n = $('#mdText').value.length; $('#mdCount').textContent = `${n.toLocaleString()}자${n > 120000 ? ' · 너무 길어요. 해당 차시 부분만 남겨 주세요' : ''}`; }
+$('#mdText').addEventListener('input', updateMdCount);
+$('#mdClear').addEventListener('click', () => setMd(''));
+$('#mdSave').addEventListener('click', () => {
+  const t = $('#mdText').value; if (!t.trim()) return toast('저장할 내용이 없어요');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type: 'text/markdown'}));
+  a.download = (src.file ? src.file.name.replace(/\.[^.]+$/, '') : '자료') + '.md'; a.click(); URL.revokeObjectURL(a.href);
+});
+function mdToHtml(md) {
+  const lines = md.split('\n'); const out = []; let i = 0;
+  const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^\|/.test(l)) { const rows = []; while (i < lines.length && /^\|/.test(lines[i])) { if (!/^\|\s*-/.test(lines[i])) rows.push(lines[i].replace(/^\||\|$/g, '').split('|')); i++; }
+      out.push('<table>' + rows.map((r, k) => '<tr>' + r.map(c => `<${k ? 'td' : 'th'}>${inl(c.trim())}</${k ? 'td' : 'th'}>`).join('') + '</tr>').join('') + '</table>'); continue; }
+    let m;
+    if ((m = l.match(/^(#{1,6})\s+(.*)/))) out.push(`<h${Math.min(m[1].length, 3)}>${inl(m[2])}</h${Math.min(m[1].length, 3)}>`);
+    else if (/^\s*([-*]|\d+\.)\s+/.test(l)) out.push(`<p>• ${inl(l.replace(/^\s*([-*]|\d+\.)\s+/, ''))}</p>`);
+    else if (/^<!--\s*(.*?)\s*-->$/.test(l)) out.push(`<hr><p class="muted">${esc(l.replace(/<!--|-->/g, '').trim())}</p>`);
+    else if (l.trim()) out.push(`<p>${inl(l)}</p>`);
+    i++;
+  }
+  return out.join('');
+}
+function renderPreview() { $('#mdPreview').innerHTML = mdToHtml($('#mdText').value) || '<p class="muted">내용이 없어요.</p>'; }
+$('#mdView').addEventListener('click', () => {
+  const pv = $('#mdPreview'); const on = pv.classList.toggle('hidden') === false;
+  $('#mdText').classList.toggle('hidden', on); $('#mdView').textContent = on ? '편집' : '미리보기'; if (on) renderPreview();
+});
 function toBase64(u8) {
   let s = ''; const CH = 0x8000;
   for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
   return btoa(s);
 }
-async function pdfPart() {
-  let from = Math.max(1, parseInt($('#pFrom').value) || 1); let to = Math.min(pdfPages, parseInt($('#pTo').value) || from);
-  if (to < from) [from, to] = [to, from];
-  if (to - from + 1 > 30) throw {user: '한 번에 30쪽까지만 보낼 수 있어요. 쪽 범위를 줄여 주세요.'};
-  const src = await PDFLib.PDFDocument.load(pdfBytes, {ignoreEncryption: true});
+async function pdfSlicePart() {
+  const [from, to] = pageRange();
+  if (to - from + 1 > 30) throw {user: 'AI로 읽기는 한 번에 30쪽까지예요. 쪽 범위를 줄여 주세요.'};
+  const PDFLib = await loadLib('pdflib');
+  const srcDoc = await PDFLib.PDFDocument.load(src.bytes, {ignoreEncryption: true});
   const out = await PDFLib.PDFDocument.create();
-  const pages = await out.copyPages(src, Array.from({length: to - from + 1}, (_, i) => from - 1 + i));
-  pages.forEach(p => out.addPage(p));
+  (await out.copyPages(srcDoc, Array.from({length: to - from + 1}, (_, i) => from - 1 + i))).forEach(p => out.addPage(p));
   const bytes = await out.save();
   if (bytes.length > 18 * 1024 * 1024) throw {user: '고른 쪽의 용량이 너무 커요(18MB 넘음). 쪽 수를 줄여 주세요.'};
-  return {part: {inline_data: {mime_type: 'application/pdf', data: toBase64(bytes)}}, label: `${pdfName} ${from}~${to}쪽`};
+  return {inline_data: {mime_type: 'application/pdf', data: toBase64(bytes)}};
 }
+$('#readAI').addEventListener('click', async () => {
+  const key = getKey(); if (!key) { setStatus('#readStatus', 'AI로 읽으려면 위의 1번에 API 키가 필요해요.', 'err'); return; }
+  const btn = $('#readAI'); btn.disabled = true;
+  try {
+    setStatus('#readStatus', '<span class="spinner"></span>AI가 자료를 마크다운으로 옮기는 중… (쪽 수에 따라 1~2분)');
+    let part;
+    if (src.kind === 'pdf') part = await pdfSlicePart();
+    else if (src.kind === 'image') {
+      if (src.bytes.length > 15 * 1024 * 1024) throw {user: '사진 용량이 너무 커요(15MB 넘음).'};
+      part = {inline_data: {mime_type: src.file.type || 'image/jpeg', data: toBase64(src.bytes)}};
+    } else throw {user: '이 형식은 [마크다운으로 읽기]를 써 주세요.'};
+    const body = {contents: [{role: 'user', parts: [part, {text: `첨부한 교육 자료(지도서·학습지·교과서)를 한국어 마크다운으로 충실하게 옮겨 적어 주세요.
+규칙: 요약하거나 내용을 보태지 말고 원문 그대로 옮기기. 제목은 #, ##, ###으로. 목록은 - 로. 표는 마크다운 표로. 그림·사진은 [그림: 무엇을 나타내는지 한 줄 설명]으로. 쪽 번호·머리글·바닥글은 빼기.${src.kind === 'pdf' ? ' 각 쪽이 시작될 때 <!-- N쪽 --> 주석을 넣기(원래 쪽 번호 기준).' : ''} 마크다운 본문만 출력하고 앞뒤 설명이나 코드 블록 표시는 쓰지 마세요.`}]}],
+      generationConfig: {temperature: 0.1}};
+    const text = await callGemini(body, $('#model').value || 'gemini-flash-latest', key);
+    const md = tidyMd(text.replace(/^```(?:markdown|md)?\s*/i, '').replace(/```\s*$/, ''));
+    setMd(`# ${src.file.name}${src.kind === 'pdf' ? ` (${pageRange().join('~')}쪽)` : ''}\n\n${md}`);
+    setStatus('#readStatus', 'AI가 마크다운으로 옮겼어요. 원문과 다른 곳이 없는지 훑어보고, 스프로 만들 부분만 남겨 주세요.', 'ok');
+  } catch (e) {
+    setStatus('#readStatus', e.user ? esc(e.user) : e.status ? explainError(e.status, e.msg) : '인터넷 연결을 확인해 주세요.', 'err');
+  } finally { btn.disabled = false; }
+});
 
 /* ---------- 스프 끓이기 ---------- */
 const SYSTEM = `당신은 한국 초등학교 교사를 돕는 '교과 바다거북스프' 출제 도우미입니다.
 바다거북스프: 출제자가 짧고 이상한 상황(스프)을 들려주면, 학생들은 예/아니오/상관없음으로만 답할 수 있는 질문을 던져 숨은 진실을 알아냅니다. 교과 스프에서는 진실 속에 그 차시의 교과 개념이 숨어 있습니다.
 
 [스프 출제 원칙 — 반드시 지킬 것]
-1. 아주 짧게: 스프는 1~2문장, 공백 빼고 30자 안팎(최대 40자). 줄마다 줄바꿈(\\n)으로 나누고 한 줄은 13자 안팎.
+1. 짧게: 스프는 1~3문장, 공백 빼고 25~45자. 줄마다 줄바꿈(\\n)으로 나누고 한 줄은 13자 안팎.
 2. 조건은 덜: 진짜 바다거북스프처럼 '이상한 결과'만 보여 주고, 원인을 짐작하게 하는 장소·도구·재료·상황 설명은 빼세요. 학생들이 질문 10개 안팎을 해야 도착할 만큼 정보를 아끼세요. 스프만 읽고 바로 정답이 떠오르면 실패입니다.
    - 나쁜 예: "물을 가득 채운 유리병을 냉동실에 넣었다. 다음 날 병이 깨져 있었다." (냉동실·물이 답을 알려 줌)
    - 좋은 예: "아무도 건드리지 않았는데 병이 깨졌다."
    - 나쁜 예: "지도에서 할머니 댁은 손가락 한 마디 거리였는데 차로 세 시간이 걸렸다."
    - 좋은 예: "손가락 한 마디를 가는 데 세 시간이 걸렸다."
-3. 교과서 냄새 빼기: 실험 도구 이름, 단원 이름, 교과 용어, '선생님이 실험했다' 같은 수업 장면으로 시작하지 마세요. 교과가 드러나지 않을수록 좋습니다. 수수께끼처럼 의인화·말장난도 좋아요(예: "리코더가 비명을 질렀다.", "돌이 물에 떴다.").
-4. 이상하게: 상식과 어긋나 보여서 "어? 왜?"가 나오게. 숨겨서: 정답 개념어와 진실의 핵심 단어(예: 증발, 응결, 자석, 평행, 높임말)는 스프와 힌트에 절대 쓰지 않기.
+3. 교과서 냄새 빼기: 단원 이름, 교과 용어, '선생님이 실험했다' 같은 수업 장면으로 시작하지 마세요. 교과가 드러나지 않을수록 좋습니다. 대신 생활 속에서 실제로 볼 수 있는 장면으로 쓰세요(예: "아무것도 붙이지 않은 돌이 물에 둥둥 떴다.").
+4. 논리에 결함이 없게 (가장 중요):
+   - 스프의 모든 문장은 진실에서 '문자 그대로' 참이어야 합니다. 비유·의인화·말장난·과장 금지(예: "리코더가 비명을 질렀다", "물이 도망갔다", "그래프가 누워 있다" 같은 표현 금지).
+   - 진실은 스프에 나온 이상한 점을 하나도 빠짐없이 설명해야 하고, 스프의 어떤 문장과도 모순되면 안 됩니다(예: "동생이 두 배 많이 먹었는데 양이 같다"처럼 진실과 부딪히는 문장 금지. "조각을 두 배 많이"처럼 정확히 쓰기).
+   - 실제로 일어날 수 있는 현실적인 상황이어야 하고, 과학·수학 사실과 숫자가 정확해야 합니다.
+   - 진실 말고도 그럴듯한 설명이 여럿 떠오르면(예: "엄마의 한마디에 싸움이 끝났다" → 어떤 말이든 가능), 그 설명들을 막는 사실을 스프에 한 줄 더 넣어 진실이 하나로 좁혀지게 하세요. 단, 정답을 알려 주는 단서는 넣지 마세요.
+   - "왜 그렇게 말했지?"처럼 출제자 마음대로 정한 답이 아니라, 예/아니오 질문을 이어 가면 논리적으로 도착할 수 있는 답이어야 합니다.
+5. 이상하게: 상식과 어긋나 보여서 "어? 왜?"가 나오게. 숨겨서: 정답 개념어와 진실의 핵심 단어(예: 증발, 응결, 자석, 평행, 높임말)는 스프와 힌트에 절대 쓰지 않기.
 4-1. "왜일까?"는 화면에 따로 붙으니 스프 문장에는 쓰지 마세요.
 5. 진실은 하나로 정해져야 하고, 해당 학년 교과서·지도서 내용에 근거해야 합니다.
 6. 학생들이 예/아니오 질문 10개 안팎으로 도착할 수 있어야 합니다.
@@ -367,15 +595,17 @@ const SYSTEM = `당신은 한국 초등학교 교사를 돕는 '교과 바다거
 - tip: 수업에서 이어 가기 좋은 한 줄 팁
 - level: 1(쉬움) 또는 2(도전)
 - source: 근거가 된 자료의 쪽·차시나 교과서 단원(자료가 없으면 "교육과정 일반")
-- check1/check2/check3: 스프 검사 3질문(①진실이 하나로 정해지나? ②근거가 교과서에 있나? ③예/아니오 질문으로 도착 가능한가?)을 스스로 엄격하게 점검한 결과(pass, reason 한 문장). 통과하지 못하면 스프를 고쳐서 통과하게 만든 뒤 내보내세요.
+- check0: 논리 점검 — 스프의 모든 문장이 진실에서 문자 그대로 참이고, 진실이 스프의 이상한 점을 모두 설명하며, 모순·비유·억지가 없는가?
+- check1/check2/check3: 스프 검사 3질문(①진실이 하나로 정해지나? ②근거가 자료·교과서에 있나? ③예/아니오 질문으로 도착 가능한가?)
+- 각 check는 pass와 reason(한 문장). 하나라도 통과하지 못하면 스프를 고쳐서 모두 통과하게 만든 뒤 내보내세요. 먼저 마음속으로 진실을 정하고, 그다음 진실에서 참인 문장만 골라 스프를 쓰세요.
 
 모든 출력은 한국어로, 지정된 JSON 형식으로만 답하세요.`;
 const CHECK = {type: 'OBJECT', properties: {pass: {type: 'BOOLEAN'}, reason: {type: 'STRING'}}, required: ['pass', 'reason']};
 const SCHEMA = {type: 'OBJECT', properties: {soups: {type: 'ARRAY', items: {type: 'OBJECT', properties: {
   soup: {type: 'STRING'}, hints: {type: 'ARRAY', items: {type: 'STRING'}}, truthTitle: {type: 'STRING'}, truth: {type: 'STRING'},
   conceptName: {type: 'STRING'}, concept: {type: 'STRING'}, questions: {type: 'ARRAY', items: {type: 'STRING'}}, tip: {type: 'STRING'},
-  level: {type: 'INTEGER'}, source: {type: 'STRING'}, check1: CHECK, check2: CHECK, check3: CHECK},
-  required: ['soup', 'hints', 'truthTitle', 'truth', 'conceptName', 'concept', 'questions', 'tip', 'level', 'source', 'check1', 'check2', 'check3']}}},
+  level: {type: 'INTEGER'}, source: {type: 'STRING'}, check0: CHECK, check1: CHECK, check2: CHECK, check3: CHECK},
+  required: ['soup', 'hints', 'truthTitle', 'truth', 'conceptName', 'concept', 'questions', 'tip', 'level', 'source', 'check0', 'check1', 'check2', 'check3']}}},
   required: ['soups']};
 
 function examples(subject) {
@@ -408,18 +638,16 @@ $('#cookBtn').addEventListener('click', async () => {
   const parts = []; let srcLabel = '';
   const btn = $('#cookBtn'); btn.disabled = true;
   try {
-    if (srcMode === 'pdf') {
-      if (!pdfBytes) throw {user: 'PDF를 먼저 올려 주세요. 자료 없이 만들려면 [주제만]을 고르세요.'};
-      setStatus('#cookStatus', '<span class="spinner"></span>고른 쪽을 준비하는 중…');
-      const p = await pdfPart(); parts.push(p.part); srcLabel = p.label;
-    } else if (srcMode === 'text') {
-      const t = $('#srcText').value.trim(); if (!t) throw {user: '붙여 넣은 글이 없어요.'};
-      parts.push({text: `[자료]\n${t.slice(0, 60000)}`}); srcLabel = '붙여 넣은 글';
-    } else if (!topic) throw {user: '[주제만]으로 만들 때는 단원·차시 또는 주제를 적어 주세요.'};
+    if (srcMode === 'file') {
+      const md = $('#mdText').value.trim();
+      if (!md) throw {user: '자료가 비어 있어요. 파일을 올려 마크다운으로 읽거나, 글을 붙여 넣어 주세요. 자료 없이 만들려면 [주제만으로 만들기]를 고르세요.'};
+      if (md.length > 120000) throw {user: '자료가 너무 길어요(12만 자 넘음). 해당 차시 부분만 남겨 주세요.'};
+      parts.push({text: `[자료 — 마크다운]\n${md}`}); srcLabel = src.file ? src.file.name : '붙여 넣은 자료';
+    } else if (!topic) throw {user: '[주제만으로 만들기]에서는 단원·차시 또는 주제를 적어 주세요.'};
     const levelText = level === 'mix' ? '쉬움(1)과 도전(2)을 섞어서' : level === '1' ? '모두 쉬움(1)으로' : '모두 도전(2)으로';
     parts.push({text: `초등학교 ${grade}학년 ${subject} 교과 스프를 ${count}개 만들어 주세요.
 ${topic ? `단원·차시·주제: ${topic}` : '첨부 자료에서 핵심 개념을 골라 서로 다른 개념으로 만들어 주세요.'}
-${srcLabel ? `근거 자료: ${srcLabel} (자료 속 개념과 활동에 근거하되 문장은 새로 지으세요)` : '자료 없음: 해당 학년 교육과정에 맞는 내용으로 만드세요.'}
+${srcLabel ? `근거 자료: 위 [자료 — 마크다운] (${srcLabel}). 자료에 나오는 개념·실험·활동·예시·낱말을 차용해 스프의 진실을 정하고, 진실과 개념 설명은 자료 내용과 어긋나지 않게 하세요. source에는 자료 속 제목이나 쪽(<!-- N쪽 -->)을 적으세요. 문장은 새로 지으세요.` : '자료 없음: 해당 학년 교육과정에 맞는 내용으로 만드세요.'}
 난이도: ${levelText}
 ${extra ? `선생님의 추가 요청: ${extra}` : ''}
 
@@ -441,7 +669,7 @@ ${examples(subject)}`});
       subject, soup: String(s.soup).replace(/\s*왜일까\??\s*$/, '').trim(), hints: (s.hints || []).slice(0, 2), truthTitle: s.truthTitle || '', truth: s.truth || '',
       conceptName: s.conceptName || '', concept: s.concept || '', questions: (s.questions || []).slice(0, 3), tip: s.tip || '',
       level: Number(s.level) === 2 ? 2 : 1, source: s.source || srcLabel,
-      checks: {one: s.check1 || {}, book: s.check2 || {}, yesno: s.check3 || {}}}));
+      checks: {logic: s.check0 || {}, one: s.check1 || {}, book: s.check2 || {}, yesno: s.check3 || {}}}));
     if (!fresh.length) throw {user: '스프가 만들어지지 않았어요. 주제를 더 구체적으로 적어 보세요.'};
     aiResults = fresh.concat(aiResults);
     renderAI();
