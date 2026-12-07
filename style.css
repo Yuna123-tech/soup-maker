@@ -216,3 +216,12 @@ img,table{max-width:100%}
   .st-hints{grid-template-columns:1fr 1fr}
   .stage-bar{padding:4px}
 }
+
+/* ---------- 읽기 쉬운 글자: 크게 보기·카드 본문은 Noto Sans KR 굵게, 가짜 굵게 끄기 ---------- */
+body{font-synthesis:none}
+.stage{--display:'Noto Sans KR',system-ui,sans-serif}
+.st-soup,.st-title,.st-hint span,.st-concept span{font-weight:700;letter-spacing:-.01em}
+.st-eyebrow,.st-hint b,.st-concept b{font-weight:700;letter-spacing:.1em}
+.st-text{font-weight:500}
+.card .soup{font-family:'Noto Sans KR',system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
+.card .truth h4{font-family:'Noto Sans KR',system-ui,sans-serif;font-weight:700}
