@@ -226,6 +226,21 @@ function stageGo(cmd) {
 }
 $('.stage-bar').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) stageGo(b.dataset.st); });
 $('.stage-inner').addEventListener('click', () => stageGo('next'));
+// 휴대폰·태블릿: 옆으로 밀어서 넘기기 (왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전). 위아래는 긴 글 스크롤
+(() => {
+  let x0 = null, y0 = null, moved = false;
+  const el = $('#stage');
+  el.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; moved = false; }, {passive: true});
+  el.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (e.target.closest('.stage-bar')) return;
+    if (Math.abs(dy) > 10 || Math.abs(dx) > 10) moved = true;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    stageGo(dx < 0 ? 'next' : 'back');
+  });
+  el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+})();
 document.addEventListener('keydown', e => {
   if ($('#stage').classList.contains('hidden')) return;
   const map = {ArrowRight: 'next', ' ': 'next', Enter: 'next', PageDown: 'next', ArrowLeft: 'back', PageUp: 'back', ArrowDown: 'nextSoup', ArrowUp: 'prevSoup', Escape: 'close'};
