@@ -18,5 +18,6 @@
 - 무료 Gemini API는 입력이 Google 서비스 개선에 쓰일 수 있으니 학생 개인정보를 넣지 마세요. Gemini API는 만 18세 이상만 사용할 수 있습니다(교사용).
 
 ## 사용한 것
-- 글꼴: Noto Sans CJK KR 부분 글꼴(SIL Open Font License 1.1), `fonts/`에 함께 배포 — 외부 글꼴 서버에 접속하지 않습니다.
+- 글꼴: Noto Sans CJK KR 부분 글꼴과 ‘왜일까?’용 독도체(Dokdo) 부분 글꼴(모두 SIL Open Font License 1.1), `fonts/`에 라이선스와 함께 배포 — 외부 글꼴 서버에 접속하지 않습니다.
+- 배경음: 음원 파일 없이 Web Audio로 브라우저에서 만들어 내는 소리(`bgm.js`)입니다. 크게 보기 화면의 🔇 버튼이나 M 키로 켜고 끕니다.
 - pdf.js (Apache-2.0), pdf-lib (MIT), mammoth (BSD-2), JSZip (MIT) — 필요할 때만 jsDelivr에서 불러옴

@@ -204,6 +204,7 @@ function drawStage() {
       h.slice(0, stage.step).map((x, i) => `<div class="st-hint"><b>힌트 ${i + 1}</b><span>${esc(x)}</span></div>`).join('') + '</div>';
   } else {
     st.classList.add(stage.idx % 2 ? 'blood' : 'truth');
+    const sk = stage.idx + ':' + stage.step; if (window.SoupBGM && drawStage._sting !== sk) { drawStage._sting = sk; SoupBGM.sting(); }
     html = `<h2 class="st-title">${esc(s.truthTitle)}</h2><p class="st-text">${esc(s.truth)}</p>
       <div class="st-concept"><b>개념 · ${esc(s.conceptName)}</b><span>${esc(s.concept)}</span></div>`;
   }
@@ -230,8 +231,16 @@ function stageGo(cmd) {
   if (cmd === 'nextSoup' && stage.idx < stage.list.length - 1) { stage.idx++; stage.step = 0; }
   if (cmd === 'prevSoup' && stage.idx > 0) { stage.idx--; stage.step = 0; }
   if (cmd === 'close') return closeStage();
+  if (cmd === 'bgm') return window.SoupBGM && SoupBGM.toggle();
   if (cmd === 'qpanel') { $('#stage').classList.toggle('q-on'); store.set('soup.qpanel', $('#stage').classList.contains('q-on')); if ($('#stage').classList.contains('q-on')) setTimeout(() => $('#qInput').focus(), 50); return fitStage(); }
   drawStage();
+}
+/* 배경음 */
+if (window.SoupBGM) {
+  const sync = () => $$('.bgm-btn').forEach(b => { b.textContent = (SoupBGM.on ? '🔊' : '🔇') + (b.id === 'bgmTop' ? ' 배경음' : ''); b.classList.toggle('on', SoupBGM.on); });
+  SoupBGM.onchange = sync;
+  $('#bgmTop').addEventListener('click', () => SoupBGM.toggle());
+  $$('.bgm-vol').forEach(r => r.addEventListener('input', () => { SoupBGM.setVolume(r.value / 100); $$('.bgm-vol').forEach(o => { if (o !== r) o.value = r.value; }); }));
 }
 $('.stage-bar').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) stageGo(b.dataset.st); });
 $('.stage-inner').addEventListener('click', () => stageGo('next'));
@@ -254,6 +263,7 @@ document.addEventListener('keydown', e => {
   if ($('#stage').classList.contains('hidden')) return;
   if (e.target.closest && e.target.closest('.qpanel')) return;
   if (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') { e.preventDefault(); return stageGo('qpanel'); }
+  if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); return stageGo('bgm'); }
   const map = {ArrowRight: 'next', ' ': 'next', Enter: 'next', PageDown: 'next', ArrowLeft: 'back', PageUp: 'back', ArrowDown: 'nextSoup', ArrowUp: 'prevSoup', Escape: 'close'};
   if (map[e.key]) { e.preventDefault(); stageGo(map[e.key]); }
 });

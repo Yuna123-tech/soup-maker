@@ -3,7 +3,8 @@
 @font-face{font-family:'Noto Sans KR';src:url(fonts/noto-kr-700.woff) format('woff');font-weight:600 800;font-display:swap}
 @font-face{font-family:'Noto Sans KR';src:url(fonts/noto-kr-900.woff) format('woff');font-weight:900;font-display:swap}
 @font-face{font-family:'Soup Display';src:url(fonts/noto-kr-900.woff) format('woff');font-display:swap}
-@font-face{font-family:'Soup Hand';src:url(fonts/noto-kr-900.woff) format('woff');font-display:swap}
+/* ‘왜일까?’와 물음표: 독도체 Dokdo (SIL OFL 1.1), 필요한 글자만 담은 파일 */
+@font-face{font-family:'Soup Hand';src:url(fonts/dokdo-why.woff) format('woff');font-display:block}
 :root{
   --bg:#0B1015; --panel:#121A22; --panel2:#18222C; --line:#2B3742;
   --ink:#EDE6D6; --muted:#A9B4BF; --red:#E0574A; --red2:#8E2A22; --teal:#63C5B8; --teal2:#0B2421;
@@ -114,7 +115,7 @@ textarea{resize:vertical}
 .stage.truth .st-eyebrow{color:#7FD8CB}.stage.blood .st-eyebrow{color:#FFC9BF}
 .st-soup{font-family:var(--display);font-size:clamp(32px,9vh,12vw);line-height:1.3;margin:0;white-space:pre-line;animation:eerie 1.2s ease both}
 .st-why{font-family:var(--hand);font-size:clamp(60px,19vh,22vw);line-height:1;color:var(--red);margin:0;animation:eerie 1.4s ease .9s both}
-.st-hints{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
+.st-hints{display:grid;grid-template-columns:1fr 1fr;gap:2vw;margin-top:4vh}
 .st-hint{background:#111921;border:.5vh solid var(--red);border-radius:2vh;padding:3vh 2vw;animation:rise .5s ease both}
 .st-hint b{display:block;font-family:var(--display);font-weight:400;color:var(--red);font-size:3.6vh}
 .st-hint span{font-family:var(--display);font-size:clamp(24px,6vh,6vw);line-height:1.25}
@@ -204,7 +205,7 @@ img,table{max-width:100%}
   .mdPreview{max-height:320px}
   /* 크게 보기 */
   .stage-inner{padding:4vh 6vw;gap:2vh;justify-content:safe center;overflow-y:auto}
-  .st-hints{grid-template-columns:1fr}
+  .st-hints{grid-template-columns:1fr;margin-top:2.5vh}
   .st-soup{font-size:clamp(26px,8.5vw,9vh)}
   .st-why{font-size:clamp(52px,20vw,16vh)}
   .st-title{font-size:clamp(30px,10vw,9vh)}
@@ -250,3 +251,9 @@ body{font-synthesis:none}
 .q-log li b.yes{background:#0B2421;color:#9EE6DB}.q-log li b.no{background:#2A0E0B;color:#FFB4AA}.q-log li b.na{background:#2A2410;color:#F4DA8F}
 .q-log li em{font-style:normal;color:var(--muted);font-size:13px;margin-left:6px}
 @media (max-width:600px){.qpanel{margin:0 3vw;padding:10px;max-height:46vh}.q-ans>.muted{display:none}.q-ans #qUndo{flex:none}.q-tokens i{width:20px;height:20px}.q-row input{min-width:0;width:100%}.q-ans .btn{min-width:0;flex:1}}
+
+/* 배경음 */
+.bgm-top{display:flex;align-items:center;gap:8px;margin-left:auto}
+.bgm-vol{width:90px;accent-color:var(--red)}
+.bgm-btn.on{border-color:var(--red);color:#FFC9BF}
+@media (max-width:640px){.bgm-top{margin-left:0}.stage-bar .bgm-vol{display:none}}

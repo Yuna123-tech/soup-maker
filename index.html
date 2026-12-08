@@ -21,6 +21,7 @@
       <p>교과 개념을 숨긴 바다거북스프 문제 은행 · 생성기 <span class="badge">교사용</span></p>
     </div>
   </div>
+  <div class="bgm-top"><button id="bgmTop" class="btn ghost small bgm-btn" type="button" title="으스스한 배경음 켜기/끄기">🔇 배경음</button><input class="bgm-vol" type="range" min="0" max="100" value="50" title="배경음 크기" aria-label="배경음 크기"></div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="bank" class="on">문제 은행</button>
     <button role="tab" data-tab="make">AI로 만들기</button>
@@ -203,7 +204,7 @@
   <h3>수업에서 쓰는 순서</h3>
   <ol class="steps">
     <li><b>스프 고르기</b><br>[문제 은행]에서 교과를 고르거나 [AI로 만들기]로 단원에 맞는 스프를 끓여요. 지도서·학습지 파일을 올리면 먼저 마크다운으로 옮겨 보여 주고, 그 내용을 바탕으로 스프를 만들어요.</li>
-    <li><b>크게 보기</b><br>카드의 [크게 보기]를 누르면 교실 화면용으로 커져요. 키보드 → 또는 스페이스로 힌트 1 → 힌트 2 → 진실 순서로 넘기고, ↓/↑로 다른 스프로 이동해요. Esc로 닫아요. 아래 💬(또는 Q 키)를 누르면 질문 판이 열려요. 질문 토큰 10개가 보이고, 아이들 질문을 적은 뒤 선생님이 [예/아니오/상관없음]을 누르면 기록돼요. API 키가 있으면 [AI에게 묻기]로 AI가 진실을 보고 대신 답해 줘요(선생님이 바로 고칠 수 있어요). 휴대폰·태블릿에서는 화면을 누르거나 왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전이에요. 다른 스프로는 아래 ◀◀ ▶▶ 버튼으로 넘어가요.</li>
+    <li><b>크게 보기</b><br>카드의 [크게 보기]를 누르면 교실 화면용으로 커져요. 키보드 → 또는 스페이스로 힌트 1 → 힌트 2 → 진실 순서로 넘기고, ↓/↑로 다른 스프로 이동해요. Esc로 닫아요. 아래 💬(또는 Q 키)를 누르면 질문 판이 열려요. 🔇(또는 M 키)를 누르면 으스스한 배경음이 나오고, 옆의 막대로 크기를 조절해요. 배경음은 파일 없이 브라우저가 그때그때 만들어 내는 소리라 저작권 걱정이 없어요. 수업 PPT와 함께 쓰려면 이 앱 위쪽의 [🔇 배경음]을 켜 둔 채 PPT 탭으로 넘어가면 돼요. 질문 토큰 10개가 보이고, 아이들 질문을 적은 뒤 선생님이 [예/아니오/상관없음]을 누르면 기록돼요. API 키가 있으면 [AI에게 묻기]로 AI가 진실을 보고 대신 답해 줘요(선생님이 바로 고칠 수 있어요). 휴대폰·태블릿에서는 화면을 누르거나 왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전이에요. 다른 스프로는 아래 ◀◀ ▶▶ 버튼으로 넘어가요.</li>
     <li><b>질문 토큰 10개</b><br>모둠마다 질문 10번. 다 쓰면 힌트 카드를 보여 줘요.</li>
     <li><b>진실과 개념 정리</b><br>진실 화면의 개념 상자로 교과서(엠티처 단원 자료)와 연결해 정리해요.</li>
   </ol>
@@ -229,7 +230,7 @@
     <li>올린 지도서 파일은 선생님 본인의 수업 준비에만 쓰세요.</li>
     <li>만든 스프를 나눌 때는 지도서 문장을 그대로 옮기지 말고, 스프와 진실만 나눠 주세요.</li>
   </ul>
-  <p class="muted">글꼴: 본고딕(Noto Sans CJK KR, SIL Open Font License 1.1) — 사이트에 함께 올린 파일(fonts 폴더, 라이선스 포함). 바다거북스프 게임 규칙은 '수평적 사고 퍼즐'에서 나온 놀이 방식이고, 이 앱의 문제는 모두 새로 지은 것이에요.</p>
+  <p class="muted">글꼴: 본고딕(Noto Sans CJK KR)과 ‘왜일까?’의 독도체(Dokdo), 모두 SIL Open Font License 1.1 — 사이트에 함께 올린 파일(fonts 폴더, 라이선스 포함). 배경음은 음원 파일 없이 브라우저가 만들어 내는 소리예요. 바다거북스프 게임 규칙은 '수평적 사고 퍼즐'에서 나온 놀이 방식이고, 이 앱의 문제는 모두 새로 지은 것이에요.</p>
 </section>
 </main>
 
@@ -265,6 +266,8 @@
     <button data-st="next" title="다음 (→, 스페이스)">▶</button>
     <button data-st="nextSoup" title="다음 스프 (↓)">▶▶</button>
     <button data-st="qpanel" title="질문 판 열기/닫기 (Q)">💬</button>
+    <button data-st="bgm" class="bgm-btn" title="으스스한 배경음 켜기/끄기 (M)">🔇</button>
+    <input class="bgm-vol" type="range" min="0" max="100" value="50" title="배경음 크기" aria-label="배경음 크기">
     <button data-st="close" title="닫기 (Esc)">✕</button>
   </div>
 </div>
@@ -272,6 +275,7 @@
 <div id="printArea" class="print-only"></div>
 <div id="toast" class="toast"></div>
 
+<script src="bgm.js"></script>
 <script src="bank.js"></script>
 <script src="app.js"></script>
 </body>
