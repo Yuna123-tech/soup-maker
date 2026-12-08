@@ -16,7 +16,7 @@ const store = {
 };
 // 예전 버전이 이 기기에 남긴 기록이 있으면 지웁니다.
 try { ['soup.key', 'soup.mine', 'soup.model', 'soup.remember', 'soup.qpanel'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch {}
-const SUBJECTS = ['이야기','과학','수학','국어','사회','도덕','영어','음악','미술','체육','안전','실과','창체'];
+const SUBJECTS = ['이야기','통합교과','과학','수학','국어','사회','도덕','영어','음악','미술','체육','안전','실과','창체'];
 const BANK = (window.SOUP_BANK || []).map(s => ({...s, origin: 'bank'}));
 let mine = store.get('soup.mine', []);
 let aiResults = [];
@@ -239,7 +239,15 @@ function stageGo(cmd) {
 if (window.SoupBGM) {
   const sync = () => $$('.bgm-btn').forEach(b => { b.textContent = (SoupBGM.on ? '🔊' : '🔇') + (b.id === 'bgmTop' ? ' 배경음' : ''); b.classList.toggle('on', SoupBGM.on); });
   SoupBGM.onchange = sync;
-  $('#bgmTop').addEventListener('click', () => SoupBGM.toggle());
+  // 자동 재생: 브라우저는 사람이 한 번 누르기 전에는 소리를 막으므로, 화면 어디든 처음 누르는 순간 켜고 끝없이 반복합니다.
+  let bgmAuto = true;
+  const kick = e => {
+    if (e && e.target && e.target.closest && e.target.closest('.bgm-btn, .bgm-vol')) return; // 끄기 버튼을 누른 경우는 제외
+    document.removeEventListener('pointerdown', kick, true); document.removeEventListener('keydown', kick, true);
+    if (bgmAuto && !SoupBGM.on) SoupBGM.start();
+  };
+  document.addEventListener('pointerdown', kick, true); document.addEventListener('keydown', kick, true);
+  $('#bgmTop').addEventListener('click', () => { bgmAuto = false; SoupBGM.toggle(); });
   $$('.bgm-vol').forEach(r => r.addEventListener('input', () => { SoupBGM.setVolume(r.value / 100); $$('.bgm-vol').forEach(o => { if (o !== r) o.value = r.value; }); }));
 }
 $('.stage-bar').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) stageGo(b.dataset.st); });
@@ -609,6 +617,15 @@ const SYSTEM = `당신은 한국 초등학교 교사를 돕는 '교과 바다거
 7. 대상 학년 아이가 아는 낱말과 생활 장면(교실, 급식, 운동회, 집, 동네)을 쓰세요. 등장인물은 흔한 이름(민수, 지아, 서준 등)만 쓰세요.
 8. 교육적인 내용만: 원래 바다거북스프에 흔한 죽음·범죄·폭력·공포·잔인한 소재, 다치거나 벌받는 장면, 놀림·따돌림·외모 평가·차별, 거짓말이나 속임수를 재미로 그리는 내용, 음식 낭비처럼 비교육적인 내용은 쓰지 마세요. 따라 하면 위험한 실험(유리병 얼리기, 불 다루기 등)도 부추기지 마세요. 등장인물은 서로 돕고 배우는 모습이 되게 하세요.
 9. 지도서·교과서 문장을 그대로 베끼지 말고 새로 지으세요.
+
+[학년별 수준]
+- 1~2학년: 스프는 1~2문장, 그림이 바로 떠오르는 쉬운 낱말만(한자어·개념어 금지). 진실은 집·학교에서 직접 겪는 일(계절, 날씨, 그림자, 물, 몸, 가족, 놀이). 힌트는 아주 친절하게. 예/아니오 질문 6~8개 안에 도착하게.
+- 3~4학년: 스프는 2~3문장. 해당 학년군 교과서 개념 하나를 숨기고, 질문 10개 안팎으로 도착하게.
+- 5~6학년: 스프는 3문장 안팎. 개념을 한 단계 깊게(조건, 원리, 자료 해석)하고, 엉뚱한 쪽으로 이끄는 그럴듯한 오답 후보가 하나쯤 떠오르게 하되 진실은 하나로 정해지게. 질문 10~12개 안팎으로 도착하게.
+- 고른 학년보다 어려운 낱말이나 아직 배우지 않은 개념은 쓰지 마세요.
+
+[교과가 '통합교과'일 때]
+- 1~2학년 바른 생활·슬기로운 생활·즐거운 생활의 주제(학교, 사람들, 우리나라, 탐험, 하루, 약속, 상상, 이야기 등)에서 생활 속 원인과 결과를 숨깁니다.
 
 [교과가 '이야기'일 때]
 - 교과 개념 대신 일상 이야기 속 '원인과 결과'를 숨깁니다(국어 [4국01-02] 원인과 결과의 관계를 고려하며 듣고 말하기와 연결). 스프는 이상한 '결과', 진실은 그 '원인'입니다.
