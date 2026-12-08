@@ -12,10 +12,11 @@
 짧게, 이상하게, 정답 단어는 숨기고, **논리는 빈틈없이**. 끝은 **"왜일까?"**
 
 ## 개인정보와 저작권
-- 서버가 없습니다. API 키와 '내 스프'는 사용하는 브라우저(localStorage)에만 저장됩니다.
+- 개인정보를 받지 않고 아무것도 저장하지 않습니다. 서버·로그인·쿠키·분석 도구가 없고, 브라우저 저장소(localStorage 등)도 쓰지 않습니다. API 키와 '내 스프'는 탭을 닫으면 사라지는 메모리에만 있습니다.
+- AI 기능(Gemini)은 교사만 씁니다. 주민등록번호·전화번호·이메일로 보이는 내용은 전송 전에 막습니다. 학생 이름 등 개인정보는 입력하지 마세요.
 - 지도서 파일은 저장되지 않고, 브라우저에서 Google Gemini API로만 전송됩니다. 교사 본인의 수업 준비에만 쓰세요.
 - 무료 Gemini API는 입력이 Google 서비스 개선에 쓰일 수 있으니 학생 개인정보를 넣지 마세요. Gemini API는 만 18세 이상만 사용할 수 있습니다(교사용).
 
 ## 사용한 것
-- 글꼴: Black Han Sans, Dokdo, Noto Sans KR (SIL Open Font License 1.1, Google Fonts)
+- 글꼴: Noto Sans CJK KR 부분 글꼴(SIL Open Font License 1.1), `fonts/`에 함께 배포 — 외부 글꼴 서버에 접속하지 않습니다.
 - pdf.js (Apache-2.0), pdf-lib (MIT), mammoth (BSD-2), JSZip (MIT) — 필요할 때만 jsDelivr에서 불러옴

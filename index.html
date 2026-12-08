@@ -8,9 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>수상한 교과 스프 — 바다거북스프 문제 생성기</title>
 <meta name="description" content="지도서 PDF를 올리면 교과 개념을 숨긴 바다거북스프 문제를 만들어 주는 교사용 도구">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Dokdo&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://generativelanguage.googleapis.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -62,7 +61,7 @@
           <button id="toggleKey" class="btn ghost small" type="button">보기</button>
         </div>
       </label>
-      <label class="check"><input id="rememberKey" type="checkbox" checked> 이 기기에 키 기억하기 (공용 컴퓨터라면 끄세요)</label>
+      <p class="info">🔒 키는 저장하지 않아요. 탭을 닫거나 새로 고치면 지워지니 쓸 때마다 붙여 넣어 주세요. AI 기능은 선생님의 수업 준비용이에요.</p>
       <div class="row">
         <button id="testKey" class="btn">연결 확인</button>
         <button id="forgetKey" class="btn ghost">키 지우기</button>
@@ -147,7 +146,7 @@
 <!-- 내 스프 -->
 <section id="tab-mine" class="tab">
   <div class="toolbar">
-    <p class="info">담아 둔 스프는 이 브라우저에만 저장돼요. 다른 선생님과 나누려면 파일로 내보내세요.</p>
+    <p class="info">🔒 담아 둔 스프는 어디에도 저장되지 않고 탭을 닫으면 사라져요. 남기려면 [파일로 내보내기]로 받아 두고, 다음에 [파일 가져오기]로 불러오세요.</p>
     <div class="tools">
       <button id="mineShow" class="btn red">크게 보기</button>
       <button id="minePrint" class="btn">카드 인쇄</button>
@@ -188,7 +187,7 @@
     <tr><td>PDF가 너무 커요</td><td>지도서 전체 대신 해당 단원 쪽만 고르세요(한 번에 30쪽까지).</td></tr>
   </table>
   <h3>키는 어디에 저장되나요?</h3>
-  <p>이 앱은 서버가 없어요. 키는 <b>선생님 브라우저 안에만</b> 저장되고, 문제를 만들 때 Google Gemini로만 바로 전송돼요. 공용 컴퓨터에서는 [이 기기에 키 기억하기]를 끄거나 다 쓴 뒤 [키 지우기]를 누르세요. 키가 새어 나간 것 같으면 AI Studio에서 그 키를 지우고 새로 만드세요.</p>
+  <p>어디에도 저장되지 않아요. 키는 이 탭의 메모리에만 있다가 탭을 닫거나 새로 고치면 사라지고, AI 기능을 쓸 때 Google Gemini로만 바로 전송돼요. 키가 새어 나간 것 같으면 AI Studio에서 그 키를 지우고 새로 만드세요. 학생에게는 키를 주지 마세요.</p>
 </section>
 
 <!-- 사용법 -->
@@ -216,13 +215,21 @@
     <li>예/아니오 질문으로 도착할 수 있나?</li>
   </ol>
   <p>AI가 스스로 점검한 결과도 카드에 나오지만, AI도 틀릴 수 있어요. 카드의 [고치기]로 직접 다듬은 뒤 [담기]를 누르세요.</p>
-  <h3>저작권과 개인정보</h3>
+  <h3>개인정보 보호</h3>
+  <div class="rule">이 앱은 개인정보를 <b>받지 않고</b>, 아무것도 <b>저장하지 않아요</b>.</div>
   <ul>
-    <li>올린 파일은 어디에도 저장되지 않아요. [마크다운으로 읽기]는 이 브라우저 안에서만 처리되고, [AI로 정확하게 읽기]와 스프 만들기를 할 때만 Gemini로 전송돼요. 선생님 본인의 수업 준비에만 쓰세요.</li>
-    <li>만든 스프를 나눌 때는 지도서 문장을 그대로 옮기지 말고, 스프와 진실만 나눠 주세요.</li>
-    <li>학생 이름·사진 등 개인정보는 입력하지 마세요.</li>
+    <li><b>받지 않아요</b>: 회원 가입·로그인·이름 입력 칸이 없어요. 쿠키, 방문 기록, 광고·통계 같은 분석 도구도 쓰지 않아요. 서버가 없어서 앱 제작자에게 전송되는 것도 없어요.</li>
+    <li><b>저장하지 않아요</b>: API 키, 담은 스프, 질문 판 기록은 모두 탭의 메모리에만 있다가 탭을 닫거나 새로 고치면 사라져요. 브라우저 저장소(localStorage 등)도 쓰지 않아요. 남기고 싶은 스프는 선생님이 직접 [파일로 내보내기]로 받아 두세요.</li>
+    <li><b>외부로 나가는 것</b>: 글꼴은 이 사이트 안의 파일을 써서 외부 글꼴 서버에 접속하지 않아요. 파일 읽기 도구(PDF·한글·워드)는 파일을 올릴 때만 jsDelivr에서 프로그램을 내려받고, 올린 파일 내용은 보내지 않아요. 키 없이 쓰면(문제 은행·크게 보기·질문 판 선생님 버튼) 화면을 연 뒤 외부로 나가는 데이터가 없어요.</li>
+    <li><b>AI를 쓸 때</b>: [AI로 정확하게 읽기], 스프 만들기, [AI에게 묻기]를 누를 때만 그 내용이 Google Gemini로 전송돼요. Google 무료 사용량으로 보낸 내용은 서비스 개선에 쓰이고 사람이 검토할 수 있으니 <b>학생 이름·사진·연락처 같은 개인정보를 절대 넣지 마세요</b>. 주민등록번호·전화번호·이메일처럼 보이는 내용이 있으면 앱이 전송을 막아요. 질문 판에는 아이 이름 없이 질문만 적어 주세요.</li>
+    <li><b>AI는 선생님만</b>: Gemini API는 만 18세 이상만 쓸 수 있어요. 학생이 직접 AI 기능을 쓰지 않게 하고, 선생님이 화면을 조작해 주세요.</li>
   </ul>
-  <p class="muted">글꼴: Black Han Sans, Dokdo, Noto Sans KR (모두 SIL Open Font License). 바다거북스프 게임 규칙은 '수평적 사고 퍼즐'에서 나온 놀이 방식이고, 이 앱의 문제는 모두 새로 지은 것이에요.</p>
+  <h3>저작권</h3>
+  <ul>
+    <li>올린 지도서 파일은 선생님 본인의 수업 준비에만 쓰세요.</li>
+    <li>만든 스프를 나눌 때는 지도서 문장을 그대로 옮기지 말고, 스프와 진실만 나눠 주세요.</li>
+  </ul>
+  <p class="muted">글꼴: 본고딕(Noto Sans CJK KR, SIL Open Font License 1.1) — 사이트에 함께 올린 파일(fonts 폴더, 라이선스 포함). 바다거북스프 게임 규칙은 '수평적 사고 퍼즐'에서 나온 놀이 방식이고, 이 앱의 문제는 모두 새로 지은 것이에요.</p>
 </section>
 </main>
 

@@ -1,15 +1,21 @@
 /* 수상한 교과 스프 — 바다거북스프 문제 생성기
-   서버 없이 브라우저에서만 동작합니다. API 키와 '내 스프'는 이 브라우저의 localStorage에만 저장됩니다. */
+   개인정보 원칙: 서버도, 로그인도, 쿠키도, 분석 도구도 없습니다.
+   localStorage·sessionStorage·IndexedDB를 쓰지 않으며, API 키와 '내 스프'는 탭을 닫으면 사라지는 메모리에만 둡니다.
+   글꼴은 이 사이트에 함께 올린 파일을 씁니다(외부 글꼴 서버 요청 없음). */
 (() => {
 'use strict';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 브라우저 저장소를 쓰지 않는 메모리 전용 저장소: 탭을 닫거나 새로 고치면 모두 사라집니다.
+const _mem = new Map();
 const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-  del(k) { try { localStorage.removeItem(k); } catch {} }
+  get(k, d) { return _mem.has(k) ? _mem.get(k) : d; },
+  set(k, v) { _mem.set(k, v); },
+  del(k) { _mem.delete(k); }
 };
+// 예전 버전이 이 기기에 남긴 기록이 있으면 지웁니다.
+try { ['soup.key', 'soup.mine', 'soup.model', 'soup.remember', 'soup.qpanel'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch {}
 const SUBJECTS = ['이야기','과학','수학','국어','사회','도덕','영어','음악','미술','체육','안전','실과','창체'];
 const BANK = (window.SOUP_BANK || []).map(s => ({...s, origin: 'bank'}));
 let mine = store.get('soup.mine', []);
@@ -256,26 +262,11 @@ window.addEventListener('resize', () => { if (!$('#stage').classList.contains('h
 /* ---------- API 키 ---------- */
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 function getKey() { return $('#apiKey').value.trim(); }
-(function initKey() {
-  const remembered = store.get('soup.remember', true);
-  $('#rememberKey').checked = remembered;
-  const k = remembered ? store.get('soup.key', '') : (sessionStorage.getItem('soup.key') || '');
-  if (k) $('#apiKey').value = k;
-  const savedModel = store.get('soup.model', '');
-  if (savedModel) { const o = new Option(savedModel, savedModel, true, true); $('#model').add(o); }
-  if (k) loadModels(true);
-})();
-function persistKey() {
-  const k = getKey(); const rem = $('#rememberKey').checked; store.set('soup.remember', rem);
-  if (rem) { store.set('soup.key', k); sessionStorage.removeItem('soup.key'); }
-  else { store.del('soup.key'); try { sessionStorage.setItem('soup.key', k); } catch {} }
-}
-$('#apiKey').addEventListener('change', persistKey);
-$('#rememberKey').addEventListener('change', persistKey);
 $('#toggleKey').addEventListener('click', () => { const i = $('#apiKey'); i.type = i.type === 'password' ? 'text' : 'password'; $('#toggleKey').textContent = i.type === 'password' ? '보기' : '숨기기'; });
-$('#forgetKey').addEventListener('click', () => { $('#apiKey').value = ''; store.del('soup.key'); sessionStorage.removeItem('soup.key'); setStatus('#keyStatus', '키를 지웠어요.', ''); });
+$('#forgetKey').addEventListener('click', () => { $('#apiKey').value = ''; setStatus('#keyStatus', '키를 지웠어요.', ''); });
 $('#model').addEventListener('change', () => store.set('soup.model', $('#model').value));
-$('#testKey').addEventListener('click', () => { persistKey(); loadModels(false); });
+window.addEventListener('pagehide', () => { const i = $('#apiKey'); if (i) i.value = ''; });
+$('#testKey').addEventListener('click', () => loadModels(false));
 
 function setStatus(sel, msg, cls) { const el = $(sel); el.innerHTML = msg; el.className = 'status ' + (cls || ''); }
 function explainError(status, msg) {
@@ -641,9 +632,16 @@ function examples(subject) {
   const use = ex.length ? ex : BANK.slice(0, 2);
   return use.map(s => `스프: ${s.soup.replace(/\n/g, ' / ')}\n진실: ${s.truthTitle} ${s.truth}\n개념: ${s.conceptName}`).join('\n\n');
 }
+// 개인정보로 보이는 내용(주민등록번호·전화번호·이메일)이 있으면 AI로 보내지 않습니다.
+const PII = [[/\d{6}\s*-\s*[1-8]\d{6}/, '주민등록번호'], [/01[016789][\s.-]?\d{3,4}[\s.-]?\d{4}/, '휴대전화 번호'], [/0\d{1,2}[\s.-]\d{3,4}[\s.-]\d{4}/, '전화번호'], [/[\w.+-]+@[\w-]+\.[\w.]+/, '이메일 주소']];
+function piiCheck(body) {
+  const text = (body.contents || []).flatMap(c => (c.parts || []).map(p => p.text || '')).join('\n');
+  for (const [re, name] of PII) if (re.test(text)) throw {user: `${name}로 보이는 내용이 있어 AI로 보내지 않았어요. 지우고 다시 해 주세요. 학생 이름·연락처 같은 개인정보는 넣지 마세요.`};
+}
 async function callGemini(body, model, key) {
+  piiCheck(body);
   const r = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': key}, body: JSON.stringify(body)});
+    method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: {'Content-Type': 'application/json', 'x-goog-api-key': key}, body: JSON.stringify(body)});
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw {status: r.status, msg: j.error?.message};
   const cand = (j.candidates || [])[0];
@@ -660,7 +658,6 @@ function parseSoups(text) {
 $('#cookBtn').addEventListener('click', async () => {
   const key = getKey(); const model = $('#model').value || 'gemini-flash-latest';
   if (!key) { setStatus('#cookStatus', 'API 키가 필요해요. 위의 1번에 붙여 넣거나 [API 키 받기] 탭을 보세요.', 'err'); return; }
-  persistKey();
   const subject = $('#mkSubject').value, grade = $('#mkGrade').value, count = $('#mkCount').value, level = $('#mkLevel').value;
   const topic = $('#mkTopic').value.trim(), extra = $('#mkExtra').value.trim();
   const parts = []; let srcLabel = '';

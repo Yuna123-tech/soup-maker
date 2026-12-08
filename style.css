@@ -1,7 +1,13 @@
+/* 글꼴: Noto Sans CJK KR (SIL OFL 1.1) — 사이트 안 파일만 사용, 외부 요청 없음 */
+@font-face{font-family:'Noto Sans KR';src:url(fonts/noto-kr-400.woff) format('woff');font-weight:100 500;font-display:swap}
+@font-face{font-family:'Noto Sans KR';src:url(fonts/noto-kr-700.woff) format('woff');font-weight:600 800;font-display:swap}
+@font-face{font-family:'Noto Sans KR';src:url(fonts/noto-kr-900.woff) format('woff');font-weight:900;font-display:swap}
+@font-face{font-family:'Soup Display';src:url(fonts/noto-kr-900.woff) format('woff');font-display:swap}
+@font-face{font-family:'Soup Hand';src:url(fonts/noto-kr-900.woff) format('woff');font-display:swap}
 :root{
   --bg:#0B1015; --panel:#121A22; --panel2:#18222C; --line:#2B3742;
   --ink:#EDE6D6; --muted:#A9B4BF; --red:#E0574A; --red2:#8E2A22; --teal:#63C5B8; --teal2:#0B2421;
-  --display:'Black Han Sans','Noto Sans KR',sans-serif; --hand:'Dokdo','Noto Sans KR',sans-serif;
+  --display:'Soup Display','Noto Sans KR',sans-serif; --hand:'Soup Hand','Noto Sans KR',sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:17px;line-height:1.6}
@@ -133,8 +139,8 @@ textarea{resize:vertical}
   .top,main,.stage,.toast{display:none!important}
   .print-only{display:block}
   .pcard{border:2px solid #000;border-radius:12px;padding:16px 18px;margin:0 0 12px;break-inside:avoid;font-family:'Noto Sans KR',sans-serif}
-  .pcard .ps{font-family:'Black Han Sans',sans-serif;font-size:22pt;line-height:1.4;white-space:pre-line}
-  .pcard .pw{font-family:'Dokdo',sans-serif;font-size:30pt;color:#B3261E}
+  .pcard .ps{font-family:var(--display);font-size:22pt;line-height:1.4;white-space:pre-line}
+  .pcard .pw{font-family:var(--hand);font-size:30pt;color:#B3261E}
   .pcard .pt{border-top:1px dashed #000;margin-top:8px;padding-top:8px;font-size:11pt}
   .pcard .meta{font-size:10pt;color:#444}
 }
