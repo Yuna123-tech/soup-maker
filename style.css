@@ -225,3 +225,22 @@ body{font-synthesis:none}
 .st-text{font-weight:500}
 .card .soup{font-family:'Noto Sans KR',system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
 .card .truth h4{font-family:'Noto Sans KR',system-ui,sans-serif;font-weight:700}
+
+/* ---------- 질문 판 ---------- */
+.qpanel{position:relative;display:none;margin:0 4vw;padding:12px 16px;background:rgba(10,15,20,.88);border:1px solid var(--line);border-radius:16px;max-height:38vh;overflow:auto}
+.stage.q-on .qpanel{display:block}
+.q-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.q-tokens{display:flex;gap:6px;flex-wrap:wrap;cursor:pointer}
+.q-tokens i{width:26px;height:26px;border-radius:50%;background:var(--red);border:2px solid #FFC9BF;display:block}
+.q-tokens i.used{background:transparent;border-color:var(--line)}
+.q-flash{font-family:'Noto Sans KR',sans-serif;font-weight:900;font-size:clamp(28px,5vh,52px);line-height:1;min-height:1em}
+.q-flash.yes{color:#7FD8CB}.q-flash.no{color:#FF8B7E}.q-flash.na{color:#E8C66A}
+.q-flash small{font-size:15px;font-weight:500;color:var(--muted);margin-left:10px}
+.q-row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.q-row input{flex:1;min-width:200px;font-size:18px}
+.q-ans .btn{min-width:76px;justify-content:center;font-size:18px}
+.q-log{margin:10px 0 0;padding-left:26px;font-size:16px;display:grid;gap:3px}
+.q-log li b{display:inline-block;min-width:68px;border-radius:6px;padding:0 8px;margin-left:8px;text-align:center;font-size:14px}
+.q-log li b.yes{background:#0B2421;color:#9EE6DB}.q-log li b.no{background:#2A0E0B;color:#FFB4AA}.q-log li b.na{background:#2A2410;color:#F4DA8F}
+.q-log li em{font-style:normal;color:var(--muted);font-size:13px;margin-left:6px}
+@media (max-width:600px){.qpanel{margin:0 3vw;padding:10px;max-height:46vh}.q-ans>.muted{display:none}.q-ans #qUndo{flex:none}.q-tokens i{width:20px;height:20px}.q-row input{min-width:0;width:100%}.q-ans .btn{min-width:0;flex:1}}

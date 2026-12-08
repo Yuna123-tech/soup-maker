@@ -177,6 +177,7 @@ function openStage(list, idx) {
   stage.list = list; stage.idx = idx; stage.step = 0;
   $('#stage').classList.remove('hidden'); $('#stage').setAttribute('aria-hidden', 'false');
   document.documentElement.requestFullscreen?.().catch(() => {});
+  $('#stage').classList.toggle('q-on', !!store.get('soup.qpanel', false));
   drawStage();
 }
 function closeStage() {
@@ -201,6 +202,7 @@ function drawStage() {
       <div class="st-concept"><b>개념 · ${esc(s.conceptName)}</b><span>${esc(s.concept)}</span></div>`;
   }
   $('#stBody').innerHTML = html;
+  drawQ();
   fitStage();
 }
 function fitStage() {
@@ -222,6 +224,7 @@ function stageGo(cmd) {
   if (cmd === 'nextSoup' && stage.idx < stage.list.length - 1) { stage.idx++; stage.step = 0; }
   if (cmd === 'prevSoup' && stage.idx > 0) { stage.idx--; stage.step = 0; }
   if (cmd === 'close') return closeStage();
+  if (cmd === 'qpanel') { $('#stage').classList.toggle('q-on'); store.set('soup.qpanel', $('#stage').classList.contains('q-on')); if ($('#stage').classList.contains('q-on')) setTimeout(() => $('#qInput').focus(), 50); return fitStage(); }
   drawStage();
 }
 $('.stage-bar').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) stageGo(b.dataset.st); });
@@ -234,7 +237,7 @@ $('.stage-inner').addEventListener('click', () => stageGo('next'));
   el.addEventListener('touchend', e => {
     if (x0 === null) return;
     const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
-    if (e.target.closest('.stage-bar')) return;
+    if (e.target.closest('.stage-bar') || e.target.closest('.qpanel')) return;
     if (Math.abs(dy) > 10 || Math.abs(dx) > 10) moved = true;
     if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     stageGo(dx < 0 ? 'next' : 'back');
@@ -243,6 +246,8 @@ $('.stage-inner').addEventListener('click', () => stageGo('next'));
 })();
 document.addEventListener('keydown', e => {
   if ($('#stage').classList.contains('hidden')) return;
+  if (e.target.closest && e.target.closest('.qpanel')) return;
+  if (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') { e.preventDefault(); return stageGo('qpanel'); }
   const map = {ArrowRight: 'next', ' ': 'next', Enter: 'next', PageDown: 'next', ArrowLeft: 'back', PageUp: 'back', ArrowDown: 'nextSoup', ArrowUp: 'prevSoup', Escape: 'close'};
   if (map[e.key]) { e.preventDefault(); stageGo(map[e.key]); }
 });
@@ -698,4 +703,74 @@ bindCards($('#aiList'), 'ai');
 
 /* ---------- 시작 ---------- */
 renderChips(); renderBank(); renderMine();
+/* ---------- 질문 판: 토큰 10개 · 질문 기록 · 예/아니오/상관없음 ---------- */
+const qState = new Map(); // 스프별 {log:[{q,a,by}], used}
+function qKey() { const s = stage.list[stage.idx]; return s ? (s.id || s.soup) : ''; }
+function qGet() { const k = qKey(); if (!qState.has(k)) qState.set(k, {log: [], used: 0}); return qState.get(k); }
+const ANS_CLASS = {'예': 'yes', '아니오': 'no', '상관없음': 'na'};
+function drawQ() {
+  const st = qGet();
+  $('#qTokens').innerHTML = Array.from({length: 10}, (_, i) => `<i class="${i < st.used ? 'used' : ''}"></i>`).join('') +
+    `<span class="muted" style="margin-left:6px">남은 토큰 ${10 - st.used}</span>`;
+  $('#qLog').innerHTML = st.log.map(x => `<li>${esc(x.q || '(말로 한 질문)')}<b class="${ANS_CLASS[x.a] || 'na'}">${esc(x.a)}</b>${x.by === 'ai' ? '<em>AI 답</em>' : ''}</li>`).join('');
+  $('#qLog').scrollTop = $('#qLog').scrollHeight;
+  $('#qAsk').classList.toggle('hidden', !getKey());
+  if (stage.step === 3) $('#qFlash').textContent = '';
+}
+function qFlash(ans, note) {
+  const f = $('#qFlash'); f.className = 'q-flash ' + (ANS_CLASS[ans] || '');
+  f.innerHTML = esc(ans) + (note ? `<small>${esc(note)}</small>` : '');
+}
+function qRecord(ans, by, q) {
+  const st = qGet();
+  st.log.push({q: q ?? $('#qInput').value.trim(), a: ans, by});
+  if (st.used < 10) st.used++;
+  $('#qInput').value = ''; qFlash(ans, by === 'ai' ? 'AI 답 · 틀리면 선생님 버튼으로 고쳐요' : '');
+  drawQ();
+  if (st.used === 10) toast('토큰을 다 썼어요. ▶ 로 힌트를 열어요');
+}
+$('#qpanel').addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('[data-ans]'); if (!b) return;
+  const st = qGet(); const last = st.log[st.log.length - 1];
+  // 방금 AI가 답한 질문이면 선생님 답으로 고치기, 아니면 새 질문으로 기록
+  if (last && last.by === 'ai' && !$('#qInput').value.trim()) { last.a = b.dataset.ans; last.by = 'teacher'; qFlash(last.a); drawQ(); }
+  else qRecord(b.dataset.ans, 'teacher');
+});
+$('#qTokens').addEventListener('click', e => {
+  const st = qGet(); const r = e.currentTarget.getBoundingClientRect();
+  if (e.clientX - r.left < r.width / 2 && st.used > 0) st.used--; else if (st.used < 10) st.used++;
+  drawQ();
+});
+$('#qUndo').addEventListener('click', () => { const st = qGet(); if (st.log.pop() && st.used > 0) st.used--; $('#qFlash').textContent = ''; drawQ(); });
+$('#qInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (getKey()) qAskAI(); } if (e.key === 'Escape') e.target.blur(); });
+$('#qAsk').addEventListener('click', qAskAI);
+const Q_SYSTEM = `당신은 초등학생과 '바다거북스프' 게임을 진행하는 출제자입니다. 학생은 진실을 모르고, 당신은 진실을 압니다.
+학생의 질문에 진실을 기준으로 아래 중 하나로만 답하세요.
+- "예": 진실에 비추어 질문 내용이 맞을 때
+- "아니오": 진실에 비추어 질문 내용이 틀릴 때
+- "상관없음": 질문이 진실을 알아내는 데 관계없거나 진실로 판단할 수 없는 것일 때
+- "다시 물어봐요": 예/아니오로 답할 수 없는 질문(왜, 무엇, 어떻게 등)이거나 두 가지를 한꺼번에 물을 때
+규칙: 진실이나 힌트의 내용을 절대 말하지 마세요. 설명이나 칭찬을 덧붙이지 마세요. 애매하면 학생이 오해하지 않는 쪽으로, 진실의 핵심과 맞으면 "예"를 고르세요.
+note에는 "다시 물어봐요"일 때만 예/아니오로 답할 수 있게 바꾸는 방법을 12자 이내로 쓰고, 그 밖에는 빈 문자열로 두세요.`;
+async function qAskAI() {
+  const q = $('#qInput').value.trim(); if (!q) return toast('질문을 먼저 적어 주세요');
+  const key = getKey(); if (!key) return toast('[AI로 만들기] 탭에서 API 키를 넣어 주세요');
+  const s = stage.list[stage.idx]; const btn = $('#qAsk'); btn.disabled = true; $('#qFlash').className = 'q-flash'; $('#qFlash').innerHTML = '<span class="spinner"></span>';
+  try {
+    const user = `스프: ${s.soup}\n힌트: ${(s.hints || []).join(' / ')}\n진실: ${s.truthTitle} ${s.truth}\n개념: ${s.conceptName} — ${s.concept}\n\n학생 질문: ${q}`;
+    const body = {systemInstruction: {parts: [{text: Q_SYSTEM}]}, contents: [{role: 'user', parts: [{text: user}]}],
+      generationConfig: {temperature: 0, responseMimeType: 'application/json', responseSchema: {type: 'OBJECT', properties: {answer: {type: 'STRING', enum: ['예', '아니오', '상관없음', '다시 물어봐요']}, note: {type: 'STRING'}}, required: ['answer', 'note']}}};
+    const model = $('#model').value || 'gemini-flash-latest';
+    let text;
+    try { text = await callGemini(body, model, key); }
+    catch (err) { if (err.status === 400) { delete body.generationConfig.responseSchema; text = await callGemini(body, model, key); } else throw err; }
+    let j; try { j = JSON.parse(text.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim()); } catch { j = {answer: (text.match(/예|아니오|상관없음|다시 물어봐요/) || ['다시 물어봐요'])[0], note: ''}; }
+    if (j.answer === '다시 물어봐요') { qFlash('다시 물어봐요', j.note || '예/아니오로 답할 수 있게 바꿔요'); $('#qFlash').className = 'q-flash na'; }
+    else qRecord(j.answer, 'ai', q);
+  } catch (err) {
+    $('#qFlash').textContent = '';
+    toast(err.user || explainError(err.status, err.msg) || 'AI 답을 받지 못했어요. 선생님 버튼으로 답해 주세요');
+  } finally { btn.disabled = false; }
+}
 })();
