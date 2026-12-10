@@ -181,7 +181,7 @@ $('#minePrint').addEventListener('click', () => {
 /* ---------- 크게 보기 ---------- */
 const stage = {list: [], idx: 0, step: 0};
 function openStage(list, idx) {
-  stage.list = list; stage.idx = idx; stage.step = 0;
+  stage.list = list; stage.idx = idx; stage.step = 0; drawConfirmBtn(); if ($('#stConfirm')) $('#stConfirm').hidden = true;
   $('#stage').classList.remove('hidden'); $('#stage').setAttribute('aria-hidden', 'false');
   document.documentElement.requestFullscreen?.().catch(() => {});
   $('#stage').classList.toggle('q-on', !!store.get('soup.qpanel', false));
@@ -225,20 +225,42 @@ function stageGo(cmd) {
   const s = stage.list[stage.idx]; const maxStep = 3; const hintCount = (s.hints || []).length;
   if (cmd === 'next') {
     if (stage.step < maxStep) { stage.step++; if (stage.step > hintCount && stage.step < 3) stage.step = 3; }
-    else if (stage.idx < stage.list.length - 1) { stage.idx++; stage.step = 0; }
+    else if (stage.idx < stage.list.length - 1) { if (askMove(+1)) return; stage.idx++; stage.step = 0; }
   }
   if (cmd === 'back') {
     if (stage.step > 0) { stage.step--; if (stage.step > hintCount && stage.step < 3) stage.step = hintCount; }
-    else if (stage.idx > 0) { stage.idx--; stage.step = 3; }
+    else if (stage.idx > 0) { if (askMove(-1, 3)) return; stage.idx--; stage.step = 3; }
   }
-  if (cmd === 'nextSoup' && stage.idx < stage.list.length - 1) { stage.idx++; stage.step = 0; }
-  if (cmd === 'prevSoup' && stage.idx > 0) { stage.idx--; stage.step = 0; }
+  if (cmd === 'nextSoup' && stage.idx < stage.list.length - 1) { if (askMove(+1)) return; stage.idx++; stage.step = 0; }
+  if (cmd === 'prevSoup' && stage.idx > 0) { if (askMove(-1)) return; stage.idx--; stage.step = 0; }
+  if (cmd === 'confirmToggle') { stage.confirm = !stage.confirm; drawConfirmBtn(); toast(stage.confirm ? '다음 스프로 넘어갈 때 한 번 물어봐요' : '이제 묻지 않고 바로 넘어가요'); return; }
   if (cmd === 'truth') stage.step = 3;
   if (cmd === 'close') return closeStage();
   if (cmd === 'bgm') return window.SoupBGM && SoupBGM.toggle();
   if (cmd === 'qpanel') { $('#stage').classList.toggle('q-on'); store.set('soup.qpanel', $('#stage').classList.contains('q-on')); if ($('#stage').classList.contains('q-on')) setTimeout(() => $('#qInput').focus(), 50); return fitStage(); }
   drawStage();
 }
+/* 다른 스프로 넘어가기 전에 한 번 묻기 (기본 켬, 메모리에만 기억) */
+stage.confirm = true;
+function drawConfirmBtn() { const b = $('[data-st=confirmToggle]'); if (b) { b.textContent = stage.confirm ? '🔔 넘김 확인 켬' : '🔕 넘김 확인 끔'; b.classList.toggle('off', !stage.confirm); } }
+function askMove(dir, step = 0) {
+  if (!stage.confirm) return false;
+  const box = $('#stConfirm'); stage.pending = {dir, step};
+  $('#stConfirmText').textContent = dir > 0 ? '다음 스프로 넘어갈까요?' : '이전 스프로 돌아갈까요?';
+  box.hidden = false; setTimeout(() => $('#stGo').focus(), 30);
+  return true;
+}
+function moveDecide(go, never) {
+  const box = $('#stConfirm'); if (box.hidden) return;
+  box.hidden = true;
+  if (never) { stage.confirm = false; drawConfirmBtn(); }
+  if (go && stage.pending) { stage.idx += stage.pending.dir; stage.step = stage.pending.step; drawStage(); }
+  stage.pending = null;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-move]'); if (!b) return;
+  e.stopPropagation(); moveDecide(b.dataset.move !== 'stay', b.dataset.move === 'never');
+}, true);
 /* 정답 미리 보기 방지: 카드의 [힌트 · 정답 보기]를 열기 전에 한 번 더 묻는다 */
 document.addEventListener('click', e => {
   const sum = e.target.closest('.card details > summary');
@@ -283,7 +305,7 @@ $('.stage-inner').addEventListener('click', () => stageGo('next'));
   el.addEventListener('touchend', e => {
     if (x0 === null) return;
     const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
-    if (e.target.closest('.stage-bar') || e.target.closest('.qpanel')) return;
+    if (e.target.closest('.stage-bar') || e.target.closest('.qpanel') || !$('#stConfirm').hidden) return;
     if (Math.abs(dy) > 10 || Math.abs(dx) > 10) moved = true;
     if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     stageGo(dx < 0 ? 'next' : 'back');
@@ -293,6 +315,7 @@ $('.stage-inner').addEventListener('click', () => stageGo('next'));
 document.addEventListener('keydown', e => {
   if ($('#stage').classList.contains('hidden')) return;
   if (e.target.matches && e.target.matches('input, textarea, select')) return;
+  if (!$('#stConfirm').hidden) { e.preventDefault(); if (e.key === 'Enter' || e.code === 'KeyY') moveDecide(true); else if (e.key === 'Escape' || e.code === 'KeyN' || e.key === 'ArrowLeft') moveDecide(false); return; }
   // 한글 입력 상태에서도 되도록 물리 키(e.code)로 판단
   if (e.code === 'KeyQ') { e.preventDefault(); return stageGo('qpanel'); }
   if (e.code === 'KeyM') { e.preventDefault(); return stageGo('bgm'); }

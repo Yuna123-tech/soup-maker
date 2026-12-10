@@ -268,3 +268,46 @@ body{font-synthesis:none}
 
 .spoil-ask{margin:8px 0 4px;padding:10px 12px;border:1px solid var(--red,#E0574A);border-radius:10px;background:rgba(224,87,74,.08);line-height:1.6}
 .spoil-btns{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+
+/* ---------- 사용법(가독성·모바일) ---------- */
+.help{max-width:920px}
+.help .lead{font-size:18px}
+.hcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0 6px}
+.hcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;position:relative}
+.hcard>b{font-size:19px;display:block;margin-bottom:4px;padding-right:34px}
+.hcard p{margin:0;color:var(--ink);opacity:.92;font-size:16px}
+.hcard .hnum{position:absolute;right:14px;top:6px;font-family:var(--display);font-size:40px;color:var(--red);opacity:.85;line-height:1.2}
+.hcard.s{border-color:#E0574A}.hcard.p{border-color:#3F6FD8}.hcard.u{border-color:#2FA493}
+.hsteps{height:72px;width:auto;max-width:100%}
+.keys{width:100%;border-collapse:collapse;font-size:16px;margin:8px 0}
+.keys th,.keys td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:middle}
+.keys th{background:var(--panel2)}
+kbd{display:inline-block;min-width:26px;text-align:center;padding:1px 7px;border:1px solid #4A5866;border-bottom-width:3px;border-radius:7px;background:#1C2731;font:inherit;font-size:.9em;font-weight:700}
+.hmore{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 16px;margin:10px 0}
+.hmore>summary{cursor:pointer;font-weight:700;font-size:18px;padding:14px 0;list-style:none}
+.hmore>summary::before{content:'＋ ';color:var(--teal)}
+.hmore[open]>summary::before{content:'－ '}
+.hmore[open]{padding-bottom:12px}
+.credit{max-width:1200px;margin:30px auto 0;padding:18px 24px 28px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-align:center}
+/* 크게 보기: 다른 스프로 넘어가기 전 확인 */
+.st-confirm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;background:#0E151C;border:2px solid var(--red);border-radius:18px;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.6);text-align:center;width:min(92vw,520px)}
+.st-confirm p{margin:0 0 14px;font-size:clamp(20px,3vw,28px);font-weight:900}
+.st-confirm-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.st-confirm-btns small{opacity:.7;margin-left:4px;font-size:.75em}
+.stage-bar button.off{opacity:.6}
+@media (max-width:600px){
+  .help .lead{font-size:16px}
+  .keys{font-size:14px}.keys th,.keys td{padding:7px 8px}
+  .hcard{padding:14px}
+  .doc h2{font-size:26px}.doc h3{font-size:20px}
+  .st-guide{display:none}
+  .stage-bar{gap:6px;padding:8px 6px}
+  .stage-bar button{padding:7px 10px}
+}
+#stStep{white-space:nowrap}
+@media (max-width:600px){
+  #stStep{display:none}
+  .st-exit small,.st-confirm-btns small{display:none}
+  .tabs{flex-wrap:wrap;overflow:visible}
+  .tabs button{padding:8px 14px;font-size:15px}
+}
