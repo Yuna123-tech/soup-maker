@@ -61,7 +61,8 @@ function cardHTML(s, mode, idx) {
     <p class="soup" data-f="soup">${esc(s.soup)}</p>
     <p class="why">왜일까?</p>
     ${warns}
-    <details ${mode === 'ai' ? 'open' : ''}><summary>힌트 · 진실 보기</summary>
+    <div class="spoil-ask" hidden><b>정답이 보여요!</b> 문제를 풀 친구는 보면 안 돼요. 출제자만 열어요.<span class="spoil-btns"><button class="btn small red" type="button" data-spoil="yes">출제자라서 볼게요</button><button class="btn small ghost" type="button" data-spoil="no">닫기</button></span></div>
+    <details ${mode === 'ai' ? 'open' : ''}><summary>🔒 힌트 · 정답 보기 <span class="muted">(출제자만)</span></summary>
       <div class="truth">
         <p><b>힌트</b></p><ol>${hints}</ol>
         <h4 data-f="truthTitle">${esc(s.truthTitle)}</h4>
@@ -187,6 +188,7 @@ function openStage(list, idx) {
   drawStage();
 }
 function closeStage() {
+  stage.closing = true; setTimeout(() => { stage.closing = false; }, 300);
   $('#stage').classList.add('hidden'); $('#stage').setAttribute('aria-hidden', 'true');
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
 }
@@ -237,6 +239,25 @@ function stageGo(cmd) {
   if (cmd === 'qpanel') { $('#stage').classList.toggle('q-on'); store.set('soup.qpanel', $('#stage').classList.contains('q-on')); if ($('#stage').classList.contains('q-on')) setTimeout(() => $('#qInput').focus(), 50); return fitStage(); }
   drawStage();
 }
+/* 정답 미리 보기 방지: 카드의 [힌트 · 정답 보기]를 열기 전에 한 번 더 묻는다 */
+document.addEventListener('click', e => {
+  const sum = e.target.closest('.card details > summary');
+  if (sum) {
+    const det = sum.parentElement;
+    if (det.open) return;               // 닫을 때는 바로
+    e.preventDefault();
+    const ask = det.previousElementSibling; if (ask && ask.classList.contains('spoil-ask')) ask.hidden = !ask.hidden; else det.open = true;
+    return;
+  }
+  const b = e.target.closest('[data-spoil]'); if (!b) return;
+  const ask = b.closest('.spoil-ask'); const det = ask.nextElementSibling;
+  ask.hidden = true;
+  if (b.dataset.spoil === 'yes') det.open = true;
+});
+/* 전체 화면에서 Esc를 누르면 브라우저가 전체 화면만 먼저 끄므로, 그때 크게 보기도 함께 닫는다 */
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && !stage.closing && !$('#stage').classList.contains('hidden')) closeStage();
+});
 /* 배경음 */
 if (window.SoupBGM) {
   const sync = () => $$('.bgm-btn').forEach(b => { b.textContent = (SoupBGM.on ? '🔊' : '🔇') + (b.id === 'bgmTop' ? ' 배경음' : ''); b.classList.toggle('on', SoupBGM.on); });
@@ -252,7 +273,7 @@ if (window.SoupBGM) {
   $('#bgmTop').addEventListener('click', () => { bgmAuto = false; SoupBGM.toggle(); });
   $$('.bgm-vol').forEach(r => r.addEventListener('input', () => { SoupBGM.setVolume(r.value / 100); $$('.bgm-vol').forEach(o => { if (o !== r) o.value = r.value; }); }));
 }
-$('.stage-bar').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) stageGo(b.dataset.st); });
+$('.stage-bar').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) { b.blur(); stageGo(b.dataset.st); } });
 $('.stage-inner').addEventListener('click', () => stageGo('next'));
 // 휴대폰·태블릿: 옆으로 밀어서 넘기기 (왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전). 위아래는 긴 글 스크롤
 (() => {
@@ -271,10 +292,12 @@ $('.stage-inner').addEventListener('click', () => stageGo('next'));
 })();
 document.addEventListener('keydown', e => {
   if ($('#stage').classList.contains('hidden')) return;
-  if (e.target.closest && e.target.closest('.qpanel')) return;
-  if (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') { e.preventDefault(); return stageGo('qpanel'); }
-  if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); return stageGo('bgm'); }
-  if (e.key === 't' || e.key === 'T' || e.key === 'ㅅ') { e.preventDefault(); return stageGo('truth'); }
+  if (e.target.matches && e.target.matches('input, textarea, select')) return;
+  // 한글 입력 상태에서도 되도록 물리 키(e.code)로 판단
+  if (e.code === 'KeyQ') { e.preventDefault(); return stageGo('qpanel'); }
+  if (e.code === 'KeyM') { e.preventDefault(); return stageGo('bgm'); }
+  if (e.code === 'KeyT') { e.preventDefault(); return stageGo('truth'); }
+  if (e.code === 'Escape' || e.key === 'Escape') { e.preventDefault(); return stageGo('close'); }
   const map = {ArrowRight: 'next', ' ': 'next', Enter: 'next', PageDown: 'next', ArrowLeft: 'back', PageUp: 'back', ArrowDown: 'nextSoup', ArrowUp: 'prevSoup', Escape: 'close'};
   if (map[e.key]) { e.preventDefault(); stageGo(map[e.key]); }
 });
@@ -779,7 +802,7 @@ $('#qTokens').addEventListener('click', e => {
   drawQ();
 });
 $('#qUndo').addEventListener('click', () => { const st = qGet(); if (st.log.pop() && st.used > 0) st.used--; $('#qFlash').textContent = ''; drawQ(); });
-$('#qInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (getKey()) qAskAI(); } if (e.key === 'Escape') e.target.blur(); });
+$('#qInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (getKey()) qAskAI(); } if (e.key === 'Escape') { e.preventDefault(); e.target.blur(); closeStage(); } });
 $('#qAsk').addEventListener('click', qAskAI);
 const Q_SYSTEM = `당신은 초등학생과 '바다거북스프' 게임을 진행하는 출제자입니다. 학생은 진실을 모르고, 당신은 진실을 압니다.
 학생의 질문에 진실을 기준으로 아래 중 하나로만 답하세요.

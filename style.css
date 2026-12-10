@@ -265,3 +265,6 @@ body{font-synthesis:none}
 .st-exit small{opacity:.7;margin-left:4px;font-size:.75em}
 
 .st-guide{position:relative;text-align:center;font-size:clamp(11px,1.3vw,15px);color:var(--ink);opacity:.75;margin:0;padding:2px 8px}
+
+.spoil-ask{margin:8px 0 4px;padding:10px 12px;border:1px solid var(--red,#E0574A);border-radius:10px;background:rgba(224,87,74,.08);line-height:1.6}
+.spoil-btns{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
