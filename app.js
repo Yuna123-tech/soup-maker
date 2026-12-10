@@ -755,7 +755,7 @@ function parseSoups(text) {
 }
 $('#cookBtn').addEventListener('click', async () => {
   const key = getKey(); const model = $('#model').value || 'gemini-flash-latest';
-  if (!key) { setStatus('#cookStatus', 'API 키가 필요해요. 위의 1번에 붙여 넣거나 [API 키 받기] 탭을 보세요.', 'err'); return; }
+  if (!key) { setStatus('#cookStatus', 'API 키가 필요해요. 위의 1번에 붙여 넣거나, 키가 없으면 [키가 없나요? 받는 방법 →]을 눌러 보세요.', 'err'); return; }
   const subject = $('#mkSubject').value, grade = $('#mkGrade').value, count = $('#mkCount').value, level = $('#mkLevel').value;
   const topic = $('#mkTopic').value.trim(), extra = $('#mkExtra').value.trim();
   const parts = []; let srcLabel = '';
