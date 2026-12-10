@@ -311,3 +311,4 @@ kbd{display:inline-block;min-width:26px;text-align:center;padding:1px 7px;border
   .tabs{flex-wrap:wrap;overflow:visible}
   .tabs button{padding:8px 14px;font-size:15px}
 }
+.st-confirm-btns[hidden]{display:none!important}

@@ -233,7 +233,7 @@ function stageGo(cmd) {
   }
   if (cmd === 'nextSoup' && stage.idx < stage.list.length - 1) { if (askMove(+1)) return; stage.idx++; stage.step = 0; }
   if (cmd === 'prevSoup' && stage.idx > 0) { if (askMove(-1)) return; stage.idx--; stage.step = 0; }
-  if (cmd === 'confirmToggle') { stage.confirm = !stage.confirm; drawConfirmBtn(); toast(stage.confirm ? '다음 스프로 넘어갈 때 한 번 물어봐요' : '이제 묻지 않고 바로 넘어가요'); return; }
+  if (cmd === 'confirmToggle') { if (stage.confirm) { stage.pending = null; askOff(); } else { stage.confirm = true; drawConfirmBtn(); toast('다음 스프로 넘어갈 때 한 번 물어봐요'); } return; }
   if (cmd === 'truth') stage.step = 3;
   if (cmd === 'close') return closeStage();
   if (cmd === 'bgm') return window.SoupBGM && SoupBGM.toggle();
@@ -247,19 +247,36 @@ function askMove(dir, step = 0) {
   if (!stage.confirm) return false;
   const box = $('#stConfirm'); stage.pending = {dir, step};
   $('#stConfirmText').textContent = dir > 0 ? '다음 스프로 넘어갈까요?' : '이전 스프로 돌아갈까요?';
-  box.hidden = false; setTimeout(() => $('#stGo').focus(), 30);
+  showConfirmMode(false); box.hidden = false; setTimeout(() => $('#stGo').focus(), 30);
   return true;
+}
+function showConfirmMode(off) {
+  $('#stConfirm .st-confirm-btns:not(.st-off)').hidden = off; $('#stConfirm .st-off').hidden = !off;
+}
+/* [다시 묻지 않기]는 잘못 누를 수 있으니 한 번 더 확인 */
+function askOff() {
+  $('#stConfirmText').textContent = '정말 끌까요? 이제 묻지 않고 바로 넘어가요.';
+  showConfirmMode(true); $('#stConfirm').hidden = false; setTimeout(() => $('[data-move=offno]').focus(), 30);
 }
 function moveDecide(go, never) {
   const box = $('#stConfirm'); if (box.hidden) return;
+  if (never) return askOff();
   box.hidden = true;
-  if (never) { stage.confirm = false; drawConfirmBtn(); }
   if (go && stage.pending) { stage.idx += stage.pending.dir; stage.step = stage.pending.step; drawStage(); }
+  stage.pending = null;
+}
+function offDecide(yes) {
+  $('#stConfirm').hidden = true; showConfirmMode(false);
+  if (yes) { stage.confirm = false; drawConfirmBtn(); toast('넘김 확인을 껐어요. 다시 켜려면 [🔕 넘김 확인 끔]을 누르세요'); }
+  if (yes && stage.pending) { stage.idx += stage.pending.dir; stage.step = stage.pending.step; drawStage(); }
+  else if (!yes && stage.pending) { $('#stConfirmText').textContent = stage.pending.dir > 0 ? '다음 스프로 넘어갈까요?' : '이전 스프로 돌아갈까요?'; $('#stConfirm').hidden = false; return; }
   stage.pending = null;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-move]'); if (!b) return;
-  e.stopPropagation(); moveDecide(b.dataset.move !== 'stay', b.dataset.move === 'never');
+  e.stopPropagation(); const m = b.dataset.move;
+  if (m === 'offyes' || m === 'offno') return offDecide(m === 'offyes');
+  moveDecide(m !== 'stay', m === 'never');
 }, true);
 /* 정답 미리 보기 방지: 카드의 [힌트 · 정답 보기]를 열기 전에 한 번 더 묻는다 */
 document.addEventListener('click', e => {
@@ -315,7 +332,9 @@ $('.stage-inner').addEventListener('click', () => stageGo('next'));
 document.addEventListener('keydown', e => {
   if ($('#stage').classList.contains('hidden')) return;
   if (e.target.matches && e.target.matches('input, textarea, select')) return;
-  if (!$('#stConfirm').hidden) { e.preventDefault(); if (e.key === 'Enter' || e.code === 'KeyY') moveDecide(true); else if (e.key === 'Escape' || e.code === 'KeyN' || e.key === 'ArrowLeft') moveDecide(false); return; }
+  if (!$('#stConfirm').hidden) { e.preventDefault(); const off = !$('#stConfirm .st-off').hidden;
+    if (off) { if (e.code === 'KeyY') offDecide(true); else if (e.key === 'Escape' || e.code === 'KeyN' || e.key === 'Enter') offDecide(false); return; }
+    if (e.key === 'Enter' || e.code === 'KeyY') moveDecide(true); else if (e.key === 'Escape' || e.code === 'KeyN' || e.key === 'ArrowLeft') moveDecide(false); return; }
   // 한글 입력 상태에서도 되도록 물리 키(e.code)로 판단
   if (e.code === 'KeyQ') { e.preventDefault(); return stageGo('qpanel'); }
   if (e.code === 'KeyM') { e.preventDefault(); return stageGo('bgm'); }

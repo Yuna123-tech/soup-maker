@@ -215,7 +215,7 @@
     <tr><td>배경음 켜기·끄기</td><td><kbd>M</kbd></td><td>[🔊]</td></tr>
     <tr><td><b>나가기</b></td><td><kbd>Esc</kbd> 한 번</td><td>[✕ 나가기]</td></tr>
   </table>
-  <p class="muted">정답 화면에서 계속 넘기면 다음 스프로 가기 전에 <b>“다음 스프로 넘어갈까요?”</b>라고 한 번 물어요. 묻지 않게 하려면 그 창의 [다시 묻지 않기]를 누르거나, 아래 버튼 줄의 [🔔 넘김 확인]을 꺼요.</p>
+  <p class="muted">정답 화면에서 계속 넘기면 다음 스프로 가기 전에 <b>“다음 스프로 넘어갈까요?”</b>라고 한 번 물어요. 묻지 않게 하려면 그 창의 [다시 묻지 않기]나 아래 버튼 줄의 [🔔 넘김 확인]을 눌러요. 잘못 누르지 않게 “정말 끌까요?”라고 한 번 더 물어요. 새로 고침하면 다시 켜져요.</p>
 
   <h3>바다거북스프에서 빌려 온 놀이예요</h3>
   <p><b>바다거북 수프</b>는 출제자가 이상한 상황을 들려주면, 참가자가 <b>예 / 아니오</b>로만 답할 수 있는 질문을 해서 숨은 이야기를 알아내는 상황 추리 놀이(수평적 사고 퀴즈)예요. ‘수상한 교과 스프’는 이 놀이 방식을 빌려 와, 스프 바닥에 <b>교과 개념</b>과 <b>생활 속 원인과 결과</b>를 숨긴 교실용 스프로 바꿨어요. 원래 문제들은 어린이에게 맞지 않는 내용이 많아 쓰지 않았고, 이 앱의 스프는 모두 교실에 맞게 새로 만들었어요.</p>
@@ -299,6 +299,10 @@
       <button id="stGo" class="btn red" type="button" data-move="go">넘어가기 <small>Enter</small></button>
       <button class="btn" type="button" data-move="stay">머무르기 <small>N</small></button>
       <button class="btn ghost small" type="button" data-move="never">다시 묻지 않기</button>
+    </div>
+    <div class="st-confirm-btns st-off" hidden>
+      <button class="btn red" type="button" data-move="offyes">네, 끌게요</button>
+      <button class="btn" type="button" data-move="offno">아니요</button>
     </div>
   </div>
   <p class="st-guide">▶ 또는 스페이스: 힌트 1 → 힌트 2 → 정답 · 🔑 정답 바로 보기(T) · ◀ 뒤로 · ◀◀ ▶▶ 다른 스프 · 💬 질문 판(Q) · ✕ 나가기(Esc)</p>
