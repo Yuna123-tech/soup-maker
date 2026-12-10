@@ -257,3 +257,6 @@ body{font-synthesis:none}
 .bgm-vol{width:90px;accent-color:var(--red)}
 .bgm-btn.on{border-color:var(--red);color:#FFC9BF}
 @media (max-width:640px){.bgm-top{margin-left:0}.stage-bar .bgm-vol{display:none}}
+
+.q-tip{margin:6px 0 2px;font-weight:700;color:#2FA493;font-size:clamp(13px,1.6vw,17px)}
+.st-cause{margin-top:2vh;font-weight:700;font-size:clamp(18px,3vh,3vw);opacity:.9}

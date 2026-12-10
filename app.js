@@ -53,7 +53,7 @@ function soupWarnings(s) {
 function cardHTML(s, mode, idx) {
   const hints = (s.hints || []).map((h, i) => `<li data-f="hints.${i}">${esc(h)}</li>`).join('');
   const qs = (s.questions || []).length ? `<p><b>이런 질문이 나오면 칭찬해요</b></p><ul>${s.questions.map((q, i) => `<li data-f="questions.${i}">${esc(q)}</li>`).join('')}</ul>` : '';
-  const checks = s.checks ? `<div class="checks">${[['logic','스프의 모든 문장이 진실과 맞나?'],['one','진실이 하나로 정해지나?'],['book','근거가 교과서에 있나?'],['yesno','예/아니오 질문으로 도착할 수 있나?']].map(([k, label]) => {
+  const checks = s.checks ? `<div class="checks">${[['logic','① 문장이 모두 진실과 맞나?'],['one','② 진실이 하나뿐인가?'],['book','③ 교과서에 근거가 있나?'],['yesno','④ 예/아니오로 도착하나?']].map(([k, label]) => {
       const c = s.checks[k] || {}; return `<div><span class="${c.pass ? 'ok' : 'no'}">${c.pass ? '○' : '✕'}</span><span><b>${label}</b> ${esc(c.reason || '')}</span></div>`; }).join('')}</div>` : '';
   const warns = mode !== 'bank' ? soupWarnings(s).map(w => `<p class="warn">⚠ ${esc(w)}</p>`).join('') : '';
   return `<article class="card" data-mode="${mode}" data-idx="${idx}">
@@ -69,7 +69,7 @@ function cardHTML(s, mode, idx) {
         <div class="concept"><b data-f="conceptName">${esc(s.conceptName)}</b> — <span data-f="concept">${esc(s.concept)}</span></div>
         ${qs}
         ${s.tip ? `<p class="muted" data-f="tip">💡 ${esc(s.tip)}</p>` : ''}
-        ${checks ? `<p><b>AI 스프 검사</b> <span class="muted">(AI의 자체 점검이에요. 선생님이 꼭 다시 확인하세요)</span></p>${checks}` : ''}
+        ${checks ? `<p><b>AI 스프 검사 4질문</b> <span class="muted">(AI의 자체 점검이에요. 하나라도 아니면 ‘상한 스프’. 선생님이 꼭 다시 확인하세요)</span></p>${checks}` : ''}
       </div>
     </details>
     <div class="actions">
@@ -206,7 +206,8 @@ function drawStage() {
     st.classList.add(stage.idx % 2 ? 'blood' : 'truth');
     const sk = stage.idx + ':' + stage.step; if (window.SoupBGM && drawStage._sting !== sk) { drawStage._sting = sk; SoupBGM.sting(); }
     html = `<h2 class="st-title">${esc(s.truthTitle)}</h2><p class="st-text">${esc(s.truth)}</p>
-      <div class="st-concept"><b>개념 · ${esc(s.conceptName)}</b><span>${esc(s.concept)}</span></div>`;
+      <div class="st-concept"><b>개념 · ${esc(s.conceptName)}</b><span>${esc(s.concept)}</span></div>
+      <p class="st-cause">원인과 결과로 말해요: “○○ 때문에 ○○ 했다.”</p>`;
   }
   $('#stBody').innerHTML = html;
   drawQ();
@@ -628,7 +629,7 @@ const SYSTEM = `당신은 한국 초등학교 교사를 돕는 '교과 바다거
 - 1~2학년 바른 생활·슬기로운 생활·즐거운 생활의 주제(학교, 사람들, 우리나라, 탐험, 하루, 약속, 상상, 이야기 등)에서 생활 속 원인과 결과를 숨깁니다.
 
 [교과가 '이야기'일 때]
-- 교과 개념 대신 일상 이야기 속 '원인과 결과'를 숨깁니다(국어 [4국01-02] 원인과 결과의 관계를 고려하며 듣고 말하기와 연결). 스프는 이상한 '결과', 진실은 그 '원인'입니다.
+- 교과 개념 대신 일상 이야기 속 '원인과 결과'를 숨깁니다(국어 [4국01-02] 원인과 결과의 관계를 고려하여 내용을 예측하며 듣고 말한다와 연결). 스프는 이상한 '결과', 진실은 그 '원인'입니다.
 - 널리 알려진 바다거북스프의 구조를 빌려도 되지만, 죽음·사고·범죄·폭력·공포·괴롭힘·외모 놀림 같은 소재는 모두 빼고 학교·집·동네의 밝은 장면으로 새로 지으세요(예: 키가 작아 엘리베이터 버튼에 손이 닿지 않는 아이, 2월 29일에 태어난 아이, 딸꾹질을 멈추게 해 준 직원).
 - conceptName은 '원인과 결과', concept는 "결과: ○○ ← 원인: ○○" 형식으로 쓰세요. source는 "국어 4-2 6단원(원인과 결과)"로 쓰세요.
 
@@ -642,7 +643,7 @@ const SYSTEM = `당신은 한국 초등학교 교사를 돕는 '교과 바다거
 - level: 1(쉬움) 또는 2(도전)
 - source: 근거가 된 자료의 쪽·차시나 교과서 단원(자료가 없으면 "교육과정 일반")
 - check0: 논리 점검 — 스프의 모든 문장이 진실에서 문자 그대로 참이고, 진실이 스프의 이상한 점을 모두 설명하며, 모순·비유·억지가 없는가?
-- check1/check2/check3: 스프 검사 3질문(①진실이 하나로 정해지나? ②근거가 자료·교과서에 있나? ③예/아니오 질문으로 도착 가능한가?)
+- check1/check2/check3: 스프 검사 4질문의 ②③④(②진실이 하나뿐인가? ③근거가 자료·교과서에 있나? ④예/아니오로 도착하나?)
 - 각 check는 pass와 reason(한 문장). 하나라도 통과하지 못하면 스프를 고쳐서 모두 통과하게 만든 뒤 내보내세요. 먼저 마음속으로 진실을 정하고, 그다음 진실에서 참인 문장만 골라 스프를 쓰세요.
 
 모든 출력은 한국어로, 지정된 JSON 형식으로만 답하세요.`;
