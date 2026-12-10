@@ -39,7 +39,7 @@ const startTab = location.hash.slice(1);
 if (['bank','make','mine','key','help'].includes(startTab)) showTab(startTab);
 
 /* ---------- 카드 ---------- */
-function stars(l) { return Number(l) >= 2 ? '★★ 도전' : '★ 쉬움'; }
+function stars(l) { const n = Number(l); return n >= 3 ? '★★★ 상' : n === 2 ? '★★ 중' : '★ 하'; }
 function soupWarnings(s) {
   const w = [];
   const soup = (s.soup || '').replace(/\s+/g, '');
@@ -231,6 +231,7 @@ function stageGo(cmd) {
   }
   if (cmd === 'nextSoup' && stage.idx < stage.list.length - 1) { stage.idx++; stage.step = 0; }
   if (cmd === 'prevSoup' && stage.idx > 0) { stage.idx--; stage.step = 0; }
+  if (cmd === 'truth') stage.step = 3;
   if (cmd === 'close') return closeStage();
   if (cmd === 'bgm') return window.SoupBGM && SoupBGM.toggle();
   if (cmd === 'qpanel') { $('#stage').classList.toggle('q-on'); store.set('soup.qpanel', $('#stage').classList.contains('q-on')); if ($('#stage').classList.contains('q-on')) setTimeout(() => $('#qInput').focus(), 50); return fitStage(); }
@@ -273,6 +274,7 @@ document.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('.qpanel')) return;
   if (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') { e.preventDefault(); return stageGo('qpanel'); }
   if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); return stageGo('bgm'); }
+  if (e.key === 't' || e.key === 'T' || e.key === 'ㅅ') { e.preventDefault(); return stageGo('truth'); }
   const map = {ArrowRight: 'next', ' ': 'next', Enter: 'next', PageDown: 'next', ArrowLeft: 'back', PageUp: 'back', ArrowDown: 'nextSoup', ArrowUp: 'prevSoup', Escape: 'close'};
   if (map[e.key]) { e.preventDefault(); stageGo(map[e.key]); }
 });
@@ -641,7 +643,7 @@ const SYSTEM = `당신은 한국 초등학교 교사를 돕는 '교과 바다거
 - conceptName: 관련 교과 개념 이름(짧게), concept: 개념 한 줄 정리
 - questions: 진실로 가까이 데려가는 좋은 '좁히기' 예/아니오 질문 예시 3개
 - tip: 수업에서 이어 가기 좋은 한 줄 팁
-- level: 1(쉬움) 또는 2(도전)
+- level: 1(하: 질문 몇 개로 풀림), 2(중: 질문 6~10개), 3(상: 뻔한 설명이 여러 개 떠올라 질문 10개 안팎과 힌트가 필요한 반전형)
 - source: 근거가 된 자료의 쪽·차시나 교과서 단원(자료가 없으면 "교육과정 일반")
 - check0: 논리 점검 — 스프의 모든 문장이 진실에서 문자 그대로 참이고, 진실이 스프의 이상한 점을 모두 설명하며, 모순·비유·억지가 없는가?
 - check1/check2/check3: 스프 검사 4질문의 ②③④(②진실이 하나뿐인가? ③근거가 자료·교과서에 있나? ④예/아니오로 도착하나?)
@@ -698,7 +700,7 @@ $('#cookBtn').addEventListener('click', async () => {
       if (md.length > 120000) throw {user: '자료가 너무 길어요(12만 자 넘음). 해당 차시 부분만 남겨 주세요.'};
       parts.push({text: `[자료 — 마크다운]\n${md}`}); srcLabel = src.file ? src.file.name : '붙여 넣은 자료';
     } else if (!topic) throw {user: '[주제만으로 만들기]에서는 단원·차시 또는 주제를 적어 주세요.'};
-    const levelText = level === 'mix' ? '쉬움(1)과 도전(2)을 섞어서' : level === '1' ? '모두 쉬움(1)으로' : '모두 도전(2)으로';
+    const levelText = level === 'mix' ? '하(1)·중(2)·상(3)을 골고루 섞어서' : level === '1' ? '모두 하(1)로' : level === '2' ? '모두 중(2)으로' : '모두 상(3)으로';
     parts.push({text: `초등학교 ${grade}학년 ${subject} 교과 스프를 ${count}개 만들어 주세요.
 ${topic ? `단원·차시·주제: ${topic}` : '첨부 자료에서 핵심 개념을 골라 서로 다른 개념으로 만들어 주세요.'}
 ${srcLabel ? `근거 자료: 위 [자료 — 마크다운] (${srcLabel}). 자료에 나오는 개념·실험·활동·예시·낱말을 차용해 스프의 진실을 정하고, 진실과 개념 설명은 자료 내용과 어긋나지 않게 하세요. source에는 자료 속 제목이나 쪽(<!-- N쪽 -->)을 적으세요. 문장은 새로 지으세요.` : '자료 없음: 해당 학년 교육과정에 맞는 내용으로 만드세요.'}
@@ -722,7 +724,7 @@ ${examples(subject)}`});
     const fresh = soups.filter(s => s && s.soup).map(s => ({
       subject, soup: String(s.soup).replace(/\s*왜일까\??\s*$/, '').trim(), hints: (s.hints || []).slice(0, 2), truthTitle: s.truthTitle || '', truth: s.truth || '',
       conceptName: s.conceptName || '', concept: s.concept || '', questions: (s.questions || []).slice(0, 3), tip: s.tip || '',
-      level: Number(s.level) === 2 ? 2 : 1, source: s.source || srcLabel,
+      level: [1, 2, 3].includes(Number(s.level)) ? Number(s.level) : 1, source: s.source || srcLabel,
       checks: {logic: s.check0 || {}, one: s.check1 || {}, book: s.check2 || {}, yesno: s.check3 || {}}}));
     if (!fresh.length) throw {user: '스프가 만들어지지 않았어요. 주제를 더 구체적으로 적어 보세요.'};
     aiResults = fresh.concat(aiResults);
